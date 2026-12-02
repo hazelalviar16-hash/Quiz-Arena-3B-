@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Generated files and caches
+.next/
+.expo/
+.turbo/
+dist/
+out/
+build/
+coverage/
+
+# Environment configuration
+.env
+.env.*
+!.env.example
+
+# Logs and archives
+*.log
+*.zip
+
+# System files
+.DS_Store
+Thumbs.db
