@@ -1,3 +1,107 @@
 'use client';
-import {useState} from 'react';
-export default function AIQuizDraft({topic,setTopic,onDraft,onManual}){const [lesson,setLesson]=useState('');const [count,setCount]=useState(5),[busy,setBusy]=useState(false),[error,setError]=useState('');async function generate(){if(busy||!topic.trim())return;setBusy(true);setError('');try{const r=await fetch('/api/quiz-draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:topic.trim(),lesson:lesson.trim(),count})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Generation failed.');onDraft(data)}catch(e){setError(e.message||'Generation unavailable. Use manual creation.')}finally{setBusy(false)}}return <><h2>Lessons to Quiz</h2><p>Generate an editable draft, then review every answer before publishing.</p><label>Quiz topic<input maxLength={300} value={topic} disabled={busy} onChange={e=>setTopic(e.target.value)}/></label><label>Lesson text (optional)<textarea maxLength={12000} value={lesson} disabled={busy} onChange={e=>setLesson(e.target.value)} placeholder="Paste lesson notes here"/></label><label>Questions<select disabled={busy} value={count} onChange={e=>setCount(Number(e.target.value))}>{[3,5,10].map(n=><option key={n}>{n}</option>)}</select></label>{error&&<p role="alert">{error}</p>}<button className="yellow" disabled={busy||!topic.trim()} onClick={generate}>{busy?'Generating draft…':'Generate quiz draft'}</button><button disabled={busy} onClick={onManual}>Create manually instead</button></>}
+
+import { useState } from 'react';
+import NavIconButton from './NavIconButton';
+import PdfQuizFlow from './PdfQuizFlow';
+import './ai-quiz-draft.css';
+
+const questionCounts = [3, 5, 10];
+
+export default function AIQuizDraft({ onBack, backLabel, onMaterials, ...draftProps }) {
+  const [useTopic, setUseTopic] = useState(false);
+
+  return <>
+    <NavIconButton inHeader label={useTopic ? 'Back to quiz sources' : 'Back to ' + backLabel}
+      onClick={useTopic ? () => setUseTopic(false) : onBack} />
+    {useTopic ? <TopicDraftForm {...draftProps} /> : <section className="ai-draft-sources" aria-labelledby="ai-draft-source-title">
+      <h2 id="ai-draft-source-title">Choose a quiz source</h2>
+      <div className="ai-draft-source-options">
+        <PdfQuizFlow
+          onDraft={draftProps.onDraft}
+          defaultTopic={draftProps.topic}
+        />
+        <button type="button" className="ai-draft-source" onClick={() => setUseTopic(true)}>
+          <img src="/assets/icons/puzzle.png" alt="" width="40" height="40" />
+          <span><strong>Topic to quiz</strong><small>Start with a topic or paste lesson notes.</small></span>
+          <span className="ai-draft-source-arrow" aria-hidden="true">→</span>
+        </button>
+        {onMaterials && <button type="button" className="ai-draft-source" onClick={onMaterials}>
+          <img src="/assets/icons/share.png" alt="" width="40" height="40" />
+          <span><strong>Upload file / paste notes</strong><small>Turn lesson material into a study draft.</small></span>
+          <span className="ai-draft-source-arrow" aria-hidden="true">→</span>
+        </button>}
+      </div>
+      <button type="button" className="ai-draft-manual" onClick={draftProps.onManual}>Create manually instead</button>
+    </section>}
+  </>;
+}
+
+function TopicDraftForm({ topic, setTopic, onDraft, onManual }) {
+  const [lesson, setLesson] = useState('');
+  const [count, setCount] = useState(5);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function generate(event) {
+    event.preventDefault();
+    if (busy || !topic.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/quiz-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: topic.trim(), lesson: lesson.trim(), count }),
+      });
+      const draft = await response.json();
+      if (!response.ok) throw new Error(draft.error || 'Generation failed.');
+      onDraft(draft);
+    } catch (error) {
+      setError(error.message || 'Generation unavailable. Use manual creation.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="ai-draft" aria-labelledby="ai-draft-title">
+    <div className="ai-draft-art" aria-hidden="true">
+      <img src="/assets/illustrations/host-quiz-ai.webp" alt="" width="1556" height="1011" />
+    </div>
+    <form className="ai-draft-form" onSubmit={generate}>
+      <div className="ai-draft-intro">
+        <h2 id="ai-draft-title">Create a quiz draft</h2>
+        <p>Review the generated questions and answers in the editor.</p>
+      </div>
+      <div className="ai-draft-settings">
+        <label className="ai-draft-field">
+          Quiz topic
+          <input type="text" required maxLength={300} placeholder="e.g. The solar system"
+            value={topic} disabled={busy} onChange={event => setTopic(event.target.value)} />
+        </label>
+        <fieldset className="ai-draft-count" disabled={busy}>
+          <legend>Questions</legend>
+          <div className="ai-draft-options">
+            {questionCounts.map(number => <label key={number}>
+              <input type="radio" name="question-count" value={number} checked={count === number}
+                onChange={() => setCount(number)} />
+              <span>{number}</span>
+            </label>)}
+          </div>
+        </fieldset>
+      </div>
+      <label className="ai-draft-field">
+        <span>Lesson notes <span className="ai-draft-optional">(optional)</span></span>
+        <textarea rows={4} maxLength={12000} placeholder="Paste the notes you want the quiz to cover."
+          value={lesson} disabled={busy} onChange={event => setLesson(event.target.value)} />
+      </label>
+      {error && <p className="ai-draft-error" role="alert">{error}</p>}
+      <div className="ai-draft-actions">
+        <button className="yellow ai-draft-generate" type="submit" disabled={busy || !topic.trim()}>
+          {busy ? 'Generating draft…' : <>Generate draft <span aria-hidden="true">→</span></>}
+        </button>
+        <button className="ai-draft-manual" type="button" disabled={busy} onClick={onManual}>Create manually instead</button>
+      </div>
+      <span className="ai-draft-status" role="status">{busy ? 'Generating quiz draft.' : ''}</span>
+    </form>
+  </section>;
+}

@@ -23,6 +23,9 @@ function EditorIcon({name}) {
     pencil: 'm10 3 3 3M3 10l7-7a2.1 2.1 0 0 1 3 3l-7 7-4 1z',
     arrow: 'M3 8h10M9 4l4 4-4 4',
     image: 'M2 3h12v10H2zM2 11l4-4 3 3 2-2 3 3M10.5 5.5h.01',
+    audio: 'M2 6h3l4-3v10l-4-3H2zM11 5a4 4 0 0 1 0 6m1.5-7.5a6 6 0 0 1 0 9',
+    duplicate: 'M5 2h9v9H5zM2 5v9h9',
+    remove: 'M2 4h12M6 4V2h4v2M4 4l1 10h6l1-10M7 7v4m2-4v4',
   };
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
@@ -81,6 +84,7 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
   const titleMenu = useRef(null);
   const titleInput = useRef(null);
   const questionList = useRef(null);
+  const focusQuestion = useRef(false);
   const propertiesHeading = useRef(null);
   const duplicateAction = useRef(null);
   const {questions} = draft;
@@ -97,6 +101,10 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
     const list = questionList.current;
     const active = list?.querySelector('[aria-current="step"]');
     if (!active || !list.clientHeight) return;
+    if (focusQuestion.current) {
+      active.focus({preventScroll: true});
+      focusQuestion.current = false;
+    }
     const top = active.offsetTop;
     const bottom = top + active.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top;
@@ -153,8 +161,9 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
     select(questions.length);
   }
 
-  function editQuestionList(duplicate) {
-    if (!duplicate && questions.length === 2) duplicateAction.current.focus();
+  function editQuestionList(duplicate, fromSidebar = false) {
+    if (fromSidebar) focusQuestion.current = true;
+    else if (!duplicate && questions.length === 2) duplicateAction.current.focus();
     setDraft(current => {
       const updated = [...current.questions];
       if (duplicate) updated.splice(index + 1, 0, structuredClone(updated[index]));
@@ -223,25 +232,38 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
 
       <div className="qe-workspace-body">
         <nav className="qe-navigator" aria-label="Quiz questions">
-          <div className="qe-navigator-heading">
-            <h2>Quiz</h2>
-            <span>{questions.length} {questions.length === 1 ? 'question' : 'questions'}</span>
-          </div>
           <div className="qe-question-list" ref={questionList}>
             {questions.map((item, itemIndex) => {
               const title = item[0].trim() || 'Untitled question';
               const complete = valid(item);
+              const current = itemIndex === index;
+              const questionType = kind(item);
+              const linear = questionType === 'id' || questionType === 'seq';
               return (
-                <button type="button" key={itemIndex} className="qe-question-link" title={title}
-                  aria-label={`Question ${itemIndex + 1}: ${title}, ${complete ? 'complete' : 'incomplete'}`}
-                  aria-current={itemIndex === index ? 'step' : undefined} onClick={() => select(itemIndex)}>
-                  <span className="qe-question-number">{String(itemIndex + 1).padStart(2, '0')}</span>
-                  <span className="qe-question-name">{title}</span>
-                  {complete && <span className="qe-check"><EditorIcon name="check"/></span>}
-                  <span className="qe-question-sketch" aria-hidden="true" data-linear={['id', 'seq'].includes(kind(item))}>
-                    {item[1].slice(0, 4).map((_, slot) => <span key={slot}/>)}
-                  </span>
-                </button>
+                <div className="qe-question-item" data-current={current || undefined} key={itemIndex}>
+                  <button type="button" className="qe-question-link" title={title}
+                    aria-label={`Question ${itemIndex + 1}: ${title}, ${complete ? 'complete' : 'incomplete'}`}
+                    aria-current={current ? 'step' : undefined} onClick={() => select(itemIndex)}>
+                    <span className="qe-question-caption" aria-hidden="true">{itemIndex + 1} <span>{types[questionType]}</span></span>
+                    <span className="qe-question-thumb" aria-hidden="true">
+                      <span className="qe-question-name">{title}</span>
+                      <span className="qe-question-thumb-tools">
+                        <span className="qe-question-time">{item[3]?.time || 20}s</span>
+                        {(item[3]?.image || item[3]?.audio) && <span className="qe-question-media"><EditorIcon name={item[3].image ? 'image' : 'audio'}/></span>}
+                      </span>
+                      <span className="qe-question-thumb-answers" data-linear={linear || undefined}>
+                        {item[1].slice(0, 4).map((answer, slot) => <span key={slot} data-filled={Boolean(answer.trim())}/>)}
+                      </span>
+                      {!complete && <span className="qe-question-incomplete">!</span>}
+                    </span>
+                  </button>
+                  {current && <div className="qe-question-actions">
+                    <button type="button" aria-label="Duplicate selected question" title="Duplicate question"
+                      onClick={() => editQuestionList(true, true)}><EditorIcon name="duplicate"/></button>
+                    <button type="button" aria-label="Remove selected question" title="Remove question" disabled={questions.length === 1}
+                      onClick={() => editQuestionList(false, true)}><EditorIcon name="remove"/></button>
+                  </div>}
+                </div>
               );
             })}
           </div>
@@ -253,7 +275,7 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
               </option>
             ))}
           </select>
-          <button type="button" className="qe-button qe-add" onClick={addQuestion}>+ Add question</button>
+          <button type="button" className="qe-button qe-primary qe-add" onClick={addQuestion}>+ Add question</button>
         </nav>
 
         <article className="qe-canvas" aria-labelledby="qe-question-heading">
@@ -341,7 +363,9 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
                             ? <AnswerLogo index={answerIndex}/>
                             : <span className="qe-answer-order" aria-hidden="true">{number}</span>}
                           {type === 'mc' || type === 'ms'
-                            ? <textarea rows={2} {...answerField}/>
+                            ? <span className="qe-answer-text" data-text={answer || answerField.placeholder}>
+                              <textarea rows={1} {...answerField}/>
+                            </span>
                             : <input readOnly={type === 'tf'} {...answerField}/>}
                         </label>
                         {hasChoice && (

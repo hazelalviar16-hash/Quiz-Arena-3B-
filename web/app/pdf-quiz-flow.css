@@ -1,0 +1,160 @@
+.pdf-quiz-dialog {
+  --pdf-quiz-divider: color-mix(in srgb, var(--ink) 24%, var(--surface));
+  width: min(calc(100% - 32px), 1090px);
+  height: min(calc(100dvh - 36px), 740px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 4px 5px var(--shadow);
+}
+.pdf-quiz-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.pdf-quiz-dialog::backdrop { background: #211a16a6; }
+
+.pdf-quiz-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 11px clamp(12px, 2vw, 22px);
+  border-bottom: 1px solid var(--pdf-quiz-divider);
+}
+.pdf-quiz-header h2 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.7rem); line-height: 1.12; }
+.pdf-quiz-header h2:focus { outline: none; }
+.pdf-quiz-nav { width: 44px; height: 44px; padding: 0; background: var(--yellow); color: #201d19; border-color: #201d19; font-size: 1.2rem; }
+.pdf-quiz-close { background: transparent; color: var(--ink); border-color: transparent; box-shadow: none; font-size: 1.5rem; }
+
+.pdf-quiz-upload, .pdf-quiz-page-picker { min-height: 0; overflow: auto; padding: clamp(12px, 2.6vw, 28px); }
+.pdf-quiz-upload { display: grid; grid-template-rows: minmax(250px, 1fr) auto; gap: 10px; background: var(--bg); }
+.pdf-quiz-dropzone {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 16px;
+  border: 2px dashed var(--pdf-quiz-divider);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pdf-quiz-dropzone[data-dragging] { border-color: #9b6616; background: color-mix(in srgb, var(--yellow) 19%, var(--surface)); }
+.pdf-quiz-dropzone img { image-rendering: pixelated; }
+.pdf-quiz-dropzone :is(h3, p), .pdf-quiz-local { margin: 0; }
+.pdf-quiz-dropzone h3 { font-size: clamp(1.15rem, 2.3vw, 1.45rem); }
+.pdf-quiz-dropzone button { min-height: 44px; margin-top: 9px; }
+.pdf-quiz-dropzone p, .pdf-quiz-local { color: var(--muted); }
+.pdf-quiz-local { text-align: center; font-size: .875rem; }
+.pdf-quiz-status:empty { height: 0; margin-top: -7px; }
+.pdf-quiz-dialog .pdf-quiz-error { color: #8a3026; font-weight: 700; }
+[data-theme="dark"] .pdf-quiz-dialog .pdf-quiz-error { color: #ffbeb0; }
+
+.pdf-quiz-page-picker { background: var(--bg); padding-top: 0; }
+.pdf-quiz-page-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--pdf-quiz-divider);
+}
+.pdf-quiz-page-tools p { margin: 0; color: var(--muted); font-size: .95rem; }
+.pdf-quiz-text-button { flex: none; min-height: 40px; padding-inline: 4px; border-color: transparent; background: transparent; box-shadow: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pdf-quiz-pages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 18px 0;
+  list-style: none;
+}
+.pdf-quiz-page { position: relative; display: block; cursor: pointer; }
+.pdf-quiz-page input {
+  position: absolute;
+  inset: 9px auto auto 9px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 4px;
+  accent-color: #996009;
+  box-shadow: 0 0 0 2px rgba(255, 250, 240, 0.85);
+  cursor: pointer;
+}
+.pdf-quiz-paper {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--pdf-quiz-divider);
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #62594e;
+  transition: border-color .12s ease;
+}
+.pdf-quiz-paper canvas { display: block; width: 100%; height: auto; }
+.pdf-quiz-page:hover .pdf-quiz-paper { border-color: #201d19; }
+.pdf-quiz-page input:checked + .pdf-quiz-paper { border-color: #201d19; }
+.pdf-quiz-page input:focus-visible { outline: none; }
+.pdf-quiz-page input:focus-visible + .pdf-quiz-paper { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pdf-quiz-page-number {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(28, 22, 18, 0.82);
+  color: #fffaf0;
+  font-size: .8rem;
+  font-weight: 750;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.pdf-quiz-preview-error { padding: 8px; text-align: center; }
+
+.pdf-quiz-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px 16px; margin: 0; padding: 12px clamp(12px, 2vw, 22px); border-top: 1px solid var(--pdf-quiz-divider); }
+.pdf-quiz-footer .pdf-quiz-error { margin: 0 auto 0 0; font-size: .95rem; }
+.pdf-quiz-footer-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.pdf-quiz-footer button { min-height: 44px; min-width: 108px; }
+.pdf-quiz-count-select {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 34px 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23201d19' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-theme="dark"] .pdf-quiz-count-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 720px) {
+  .pdf-quiz-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+
+@media (max-width: 540px) {
+  .pdf-quiz-dialog { width: calc(100% - 20px); height: calc(100dvh - 24px); }
+  .pdf-quiz-header { gap: 8px; }
+}

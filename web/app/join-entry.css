@@ -1,0 +1,174 @@
+.shell:has(> main > .qa-join-entry) {
+  display: block;
+  min-height: 100dvh;
+}
+
+.shell:has(> main > .qa-join-entry) > aside,
+html body .shell:has(> main > .qa-join-entry) > main:not(.game-main) > header.qa-global-page-header {
+  display: none !important;
+}
+
+.shell:has(> main > .qa-join-entry) > main {
+  max-width: none;
+  padding: 0;
+}
+
+.qa-join-entry {
+  --join-border: #d1b784;
+  --join-field: #fffdf5;
+  --join-focus: #876019;
+  --join-error: #9e2339;
+  --join-action: var(--yellow, #ffc83d);
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 64px 16px 32px;
+  background: radial-gradient(ellipse at center, #ffe5a047, transparent 66%);
+}
+
+[data-theme="dark"] .qa-join-entry {
+  --join-border: #7b7690;
+  --join-field: #181e32;
+  --join-focus: #ffd577;
+  --join-error: #ffadb9;
+  background: radial-gradient(ellipse at center, #47374d70, transparent 66%);
+}
+
+.qa-join-entry .qa-join-back {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: clamp(14px, 3vw, 44px);
+}
+
+.qa-join-card,
+.qa-join-dialog {
+  box-sizing: border-box;
+  width: min(100%, 400px);
+  padding: clamp(16px, 4vw, 26px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--join-border);
+  border-radius: 14px;
+}
+
+.qa-join-card {
+  border-block-start: 4px solid #ffc83d;
+  box-shadow: 0 4px 0 #86622f24;
+}
+
+.qa-join-brand {
+  display: block;
+  width: min(44%, 154px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.qa-join-card h1 {
+  margin: 12px 0 16px;
+  font: 850 clamp(1.45rem, 4vw, 2rem)/1.15 "Segoe UI", "Trebuchet MS", sans-serif;
+  letter-spacing: -.03em;
+}
+
+.qa-join-form { display: grid; gap: 7px; }
+.qa-join-form label { font-size: .875rem; font-weight: 750; }
+
+.qa-join-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--join-field);
+  border: 1px solid var(--join-border);
+  border-radius: 7px;
+  font-size: 1rem;
+}
+
+.qa-join-code-field { position: relative; }
+
+.qa-join-code-field input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+
+.qa-join-code-digits {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 8px);
+  border-radius: 7px;
+}
+
+.qa-join-code-digits span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  color: var(--ink);
+  background: var(--join-field);
+  border: 1px solid var(--join-border);
+  border-radius: 7px;
+  font: 750 clamp(1rem, 5vw, 1.375rem)/1 Consolas, monospace;
+}
+
+.qa-join-code-field:focus-within [data-current] { background: color-mix(in srgb, var(--join-field) 78%, #ffc83d); }
+.qa-join-code-field input[aria-invalid="true"] + .qa-join-code-digits span { border-color: var(--join-error); }
+.qa-join-form .qa-join-error { margin: 0; color: var(--join-error); overflow-wrap: anywhere; }
+
+.qa-join-entry .qa-join-primary {
+  min-height: 46px;
+  margin-top: 3px;
+  padding: 8px 12px;
+  color: #201d19;
+  background: var(--join-action);
+  border: 1px solid #694912;
+  border-radius: 7px;
+  box-shadow: 0 2px 0 #694912;
+  font-size: 1rem;
+}
+
+.qa-join-entry .qa-join-primary:not(:disabled):hover { background: #ffda73; }
+.qa-join-entry :is(button, input):focus-visible { outline: 3px solid var(--join-focus); outline-offset: 2px; }
+.qa-join-entry button:disabled { opacity: .65; cursor: not-allowed; }
+
+.qa-join-secondary,
+.qa-join-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qa-join-secondary { margin-top: 12px; border-top: 1px solid var(--join-border); }
+
+.qa-join-entry .qa-join-text-button {
+  min-height: 44px;
+  padding: 4px 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qa-join-secondary > button:first-child { flex-shrink: 0; }
+.qa-join-secondary .qa-join-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.qa-join-dialog { width: min(calc(100% - 24px), 400px); max-height: 85dvh; overflow: auto; }
+.qa-join-dialog[open] { display: grid; gap: 10px; }
+.qa-join-dialog::backdrop { background: #201d1999; }
+.qa-join-dialog h2 { margin: 0; font-size: 1.125rem; }
+.qa-join-dialog p { margin: 0; }
+.qa-join-camera { width: 100%; max-height: 230px; border-radius: 7px; }
+
+@media (max-height: 480px) {
+  .qa-join-entry { padding-block-end: 16px; }
+  .qa-join-card h1 { margin-block: 8px 12px; }
+  .qa-join-secondary { margin-top: 9px; }
+}

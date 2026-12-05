@@ -24,43 +24,45 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
   return <section className="gs-setup" aria-label="Review quiz and game rules">
     <NavIconButton inHeader label={'Back to ' + backLabel} onClick={onBack}/>
 
-    <div className="gs-summary">
-      <div className="gs-summary-title">
-        <span className="gs-mode">{official ? 'Official Quiz' : 'Casual Quiz'}</span>
-        <h2 title={quiz.title}>{quiz.title}</h2>
-      </div>
-      <dl className="gs-metrics">
-        <div><dt>Questions</dt><dd>{quiz.questions.length}</dd></div>
-        <div><dt>Total time</dt><dd>{minutes}:{seconds}</dd></div>
-        <div><dt>Points</dt><dd>{totalPoints(quiz)}</dd></div>
-      </dl>
-    </div>
-
-    <div className="gs-rules">
-      <div className="gs-rules-heading">
-        <div>
-          <h3>Quiz rules</h3>
-          <p>{official
-            ? 'Fixed points. The host releases grades privately.'
-            : 'Scores are based on correctness (70%) and speed (30%).'}</p>
+    <div className="gs-overview">
+      <div className="gs-summary">
+        <img className="gs-summary-art" src="/assets/illustrations/host-game-setup.webp"
+          width={1644} height={957} alt=""/>
+        <div className="gs-summary-title">
+          <span className="gs-mode">{official ? 'Official Quiz' : 'Casual Quiz'}</span>
+          <h2 title={quiz.title}>{quiz.title}</h2>
         </div>
-        <button type="button" className="gs-secondary"
-          onClick={() => onQuizTypeChange(official ? 'casual' : 'official')}>
-          Switch to {official ? 'Casual' : 'Official'}
-        </button>
+        <dl className="gs-metrics">
+          <div><dt>Questions</dt><dd>{quiz.questions.length}</dd></div>
+          <div><dt>Total time</dt><dd>{minutes}:{seconds}</dd></div>
+          <div><dt>Points</dt><dd>{totalPoints(quiz)}</dd></div>
+        </dl>
       </div>
-      {!official && <div role="group" aria-label="Casual features" className="gs-options">
-        {casualOptions.map(([key, label, hint]) => (
-          <label className="gs-option" key={key}>
-            <input type="checkbox" checked={casualRules[key]}
-              onChange={event => {
-                const checked = event.target.checked;
-                setCasualRules(current => ({...current, [key]: checked}));
-              }}/>
-            <span><strong>{label}</strong><small>{hint}</small></span>
-          </label>
-        ))}
-      </div>}
+      <div className="gs-rules">
+        <div className="gs-rules-heading">
+          <div>
+            <h3>Quiz rules</h3>
+            <p>{official ? 'Fixed points. The host releases grades privately.' : '70% correctness · 30% speed'}</p>
+          </div>
+          <button type="button" className="gs-secondary"
+            onClick={() => onQuizTypeChange(official ? 'casual' : 'official')}>
+            Switch to {official ? 'Casual' : 'Official'}
+          </button>
+        </div>
+        {!official && <div role="group" aria-label="Casual features" className="gs-options">
+          {casualOptions.map(([key, label, hint]) => (
+            <label className="gs-option" key={key}>
+              <span className="gs-option-copy"><strong>{label}</strong><small id={'gs-rule-' + key}>{hint}</small></span>
+              <input type="checkbox" role="switch" aria-label={label} aria-describedby={'gs-rule-' + key}
+                checked={casualRules[key]} onChange={event => {
+                  const checked = event.target.checked;
+                  setCasualRules(current => ({...current, [key]: checked}));
+                }}/>
+              <span className="gs-switch" aria-hidden="true"/>
+            </label>
+          ))}
+        </div>}
+      </div>
     </div>
 
     <div className="gs-footer">

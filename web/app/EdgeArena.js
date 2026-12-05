@@ -1,13 +1,15 @@
 'use client';
 import NavIconButton from './NavIconButton';
-import {useEffect,useRef,useState} from 'react';
+import JoinEntry from './JoinEntry';
+import {HostLobbyHeader, HostRound, PlayerRoster, RoomShare} from './HostLobby';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import './edge-arena.css';
 const key='qa-live-player-v1';
 function local(k,d=null){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
 function playerKey(){let k=local(key);if(!k){k=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');save(key,k)}return k}
 function coordinator(){return process.env.NEXT_PUBLIC_EDGE_COORDINATOR||`${location.protocol}//${location.hostname}:4100`}
-async function request(url,body){const r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(8000),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
+async function request(url,body){const r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(8000),cache:'no-store'});const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status});return data}
 async function blobURL(dbName,store,id){if(!id)return null;const blob=await new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>req.result.createObjectStore(store);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const d=req.result;try{const tx=d.transaction(store,'readonly'),r=tx.objectStore(store).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);tx.oncomplete=()=>d.close();tx.onabort=()=>d.close()}catch(e){d.close();reject(e)}}});if(!blob)throw Error('A quiz media file is missing on this device. Re-upload it before hosting.');return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
 const image=id=>blobURL('quiz-arena-media','images',id),audio=id=>blobURL('qa-audio-v1','audio',id);
 async function exportQuiz(q){const questions=await Promise.all(q.questions.map(async x=>{const m=x[3]||{},options={};for(const [i,id] of Object.entries(m.options||{}))options[i]=await image(id);return [x[0],x[1],x[2],{...m,image:await image(m.image),audio:await audio(m.audio),options}]}));return {title:q.title,questions}}
@@ -16,25 +18,136 @@ function locate(){return new Promise(resolve=>{if(!navigator.geolocation||!windo
 async function probe(n,code){try{const samples=[];for(let i=0;i<3;i++){const t=performance.now(),h=await request(n.url+'/health?room='+code);if(!h.ready||h.node!==n.id)throw Error('Not ready');samples.push(performance.now()-t)}return {...n,ms:Math.round(samples.sort((a,b)=>a-b)[1]*10)/10}}catch{return {...n,ms:null}}}
 function ArtIcon({name}){return <img className="ea-icon" src={'/assets/icons/'+name+'.png'} alt="" aria-hidden="true"/>}
 function Banner({title,sub,Pixel}){return <div className="mp-marquee mp-lit"><div className="ea-kicker"><ArtIcon name="wifi"/> EDGE ARENA</div><Pixel text={title}/><p className="qa-lobby-subtitle">{sub}</p></div>}
-function CopyCode({code}){const [status,setStatus]=useState('');async function copy(){try{await navigator.clipboard.writeText(code);setStatus('Copied')}catch{setStatus('Select the join link below to copy it manually.')}}return <div className="ea-copy-wrap"><button type="button" className="ea-gold-button" onClick={copy}><ArtIcon name="copy"/> Copy code</button><small role="status">{status}</small></div>}
 function PanelTitle({icon,children}){return <h3 className="ea-panel-title"><ArtIcon name={icon}/>{children}</h3>}
 function NodeTiles({nodes=[],assigned}){return <div className="ea-node-list">{nodes.map(n=><div className={'ea-node-tile'+(n.id===assigned?' ea-node-selected':'')} key={n.id}><div className="ea-node-top"><ArtIcon name={n.id===assigned?'lock':'wifi'}/><strong>Node {n.id}</strong></div><span>{n.ms===null?'Unavailable':n.ms===undefined?'Quiz cached':`${n.ms} ms`}{n.distance!=null?` · ${Math.round(n.distance)} m`:''}</span>{n.id===assigned&&<small>Assigned · locked</small>}</div>)}</div>}
 
-function Code({code}){return <div className="mp-lobby-code ea-code">{String(code).split('').map((d,i)=><span key={i}>{d}</span>)}</div>}
 function Rankings({rows=[]}){return <div className="ea-ranking"><div className="ea-row ea-head"><span>Player</span><span>Node</span><span>Score</span></div>{rows.length?rows.map((p,i)=><div className="ea-row" key={i}><span>{i+1}. {p.name}</span><span>{p.node}</span><strong>{p.score}</strong></div>):<p>No players yet.</p>}</div>}
 function usePoll(fn,enabled,ms=1000){const f=useRef(fn);f.current=fn;useEffect(()=>{if(!enabled)return;let active=true,t;const loop=async()=>{try{await f.current(()=>active)}finally{if(active)t=setTimeout(loop,ms)}};loop();return()=>{active=false;clearTimeout(t)}},[enabled,ms])}
 function mergeView(prev,next){if(!prev||next.stage>prev.stage)return next;if(next.stage<prev.stage)return prev;return {...next,question:next.questionUnchanged?prev.question:next.question,answered:prev.answered||next.answered,answer:next.answer||prev.answer,score:next.score===null?null:Math.max(prev.score??0,next.score)}}
-function useClock(){const [now,setNow]=useState(0);useEffect(()=>{setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(t)},[]);return now}
-export function EdgeHost({quiz,rules,user,Pixel,Avatar,chosen,onBack,hostProgress}){const [session,setSession]=useState(null),[view,setView]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[base,setBase]=useState(''),[origin,setOrigin]=useState('');const now=useClock();useEffect(()=>{setBase(coordinator());setOrigin(location.origin);const s=local('qa-live-host');if(s?.quizId===quiz.id&&(s.rules?.mode||'casual')===(rules?.mode||'casual')){setSession(s);setView(s)}},[quiz.id,rules?.mode]);
-async function create(){setBusy(true);setError('');try{const r=await request(base+'/rooms',{quiz:await exportQuiz(quiz),host:user.name,rules});const s={...r,quizId:quiz.id};save('qa-live-host',s);setSession(s);setView(s)}catch(e){setError(e.message+' — Check that the local edge services are running.')}finally{setBusy(false)}}
-usePoll(async alive=>{try{const v=await request(base+'/host/state',{code:session.code,hostToken:session.hostToken});if(alive()){setView(old=>old&&old.stage>v.stage?old:v)}}catch(e){if(alive())setError(e.message)}},!!session&&!!base,1200);
-async function advance(){setBusy(true);setError('');try{const v=await request(base+'/host/advance',{code:session.code,hostToken:session.hostToken});setView(v)}catch(e){setError(e.message)}finally{setBusy(false)}}
-async function control(route,extra={}){setBusy(true);setError('');try{await request(base+route,{code:session.code,hostToken:session.hostToken,...extra});setView(await request(base+'/host/state',{code:session.code,hostToken:session.hostToken}))}catch(e){setError(e.message)}finally{setBusy(false)}}
-const phase=view?.phase,remaining=Math.max(0,Math.ceil(((view?.end||0)-(view?.pauseAt||now))/1000));const shareOrigin=(view?.webUrl||session?.webUrl||origin).replace(/\/$/,'');const link=session&&shareOrigin?shareOrigin+'/?room='+session.code:'';return <section className="mp-arcade mp-lobby mp-unified ea"><NavIconButton inHeader exit={!!session} label="Back to Host Game" onClick={()=>{if(!session||confirm('Leave the host screen? The room remains open.'))onBack()}}/>{(!phase||phase==='lobby')&&hostProgress}<article className="mp-cabinet mp-purple mp-lobby-console"><Banner Pixel={Pixel} title={phase==='results'?'GAME RESULTS':phase==='question'||phase==='locked'||phase==='starting'||phase==='paused'?'LIVE ARENA':'GET READY'} sub="Distributed quiz session · Local edge computing"/>{!session?<div className="ea-panel stack ea-prepare"><PanelTitle icon="book">Prepare edge room</PanelTitle><h2>{quiz.title}</h2><p>{quiz.questions.length} questions · {rules?.mode==='official'?'Official · Fixed scoring':'Casual · Correctness + speed scoring'}</p><p>Cache this quiz and its media on the available edge nodes before opening the room.</p><button className="green" disabled={busy||!base} onClick={create}>{busy?'Preparing nodes…':'Create edge room'}</button></div>:<><div className="ea-join-block"><div className="ea-qr-frame"><img className="ea-qr" alt="Scan QR to join this room" src={base+'/qr?room='+session.code+'&web='+encodeURIComponent(shareOrigin+'/')}/><strong>SCAN TO JOIN</strong></div><div className="ea-code-wrap"><div className="mp-room-label">ROOM CODE</div><div className="ea-code-line"><Code code={session.code}/><CopyCode code={session.code}/></div><p>Scan using your phone camera, or enter the code in Join Game.</p><input readOnly aria-label="Join link" value={link} onFocus={e=>e.target.select()}/>{shareOrigin.includes('localhost')||shareOrigin.includes('127.0.0.1')?<small>For phones, restart the edge launcher with LAN_HOST set to the host PC's IPv4 address. This keeps your existing localhost quizzes.</small>:null}</div></div><div className="mp-lobby-panels"><div className="mp-info-panel"><span className="mp-role">HOST</span><div className="mp-lobby-avatar"><Avatar chosen={chosen} transparent/></div><strong>{user.name}</strong></div><div className="mp-info-panel"><h3><ArtIcon name="multiplayer"/> Players</h3><div className="mp-player-number">{view?.leaderboard?.length||0}</div><small>Registered in room</small></div><div className="mp-info-panel"><h3><ArtIcon name="book"/> Quiz details</h3><strong>{quiz.title}</strong><small>{view?.nodes?.length||0} cached nodes · {view?.maximum} pts</small></div></div><div className="ea-panel ea-host-control"><PanelTitle icon="play">Session control</PanelTitle><p>{phase==='lobby'?'Waiting for players':phase==='starting'?'Question starting shortly':phase==='results'?'Quiz complete':phase==='paused'?'Paused · '+remaining+'s remaining':`Question ${view.stage+1} / ${view.total} · ${remaining}s`}</p><NodeTiles nodes={(view?.nodes||[]).map(id=>({id}))}/><p className="ea-status"><ArtIcon name="wifi"/> {phase==='results'?'Results synchronize locally':'Scores update from the nodes'}</p><button className="green" disabled={busy||phase==='results'||phase==='starting'||phase==='question'||phase==='paused'} onClick={advance}>{busy?'Sending command…':phase==='lobby'?'Start Game':view?.stage+1===view?.total?'Finish Game':'Next Question'}</button>{(phase==='question'||phase==='paused')&&<button disabled={busy} onClick={()=>control('/host/pause')}>{phase==='paused'?'Resume quiz':'Pause quiz'}</button>}{phase==='results'&&<button onClick={()=>{localStorage.removeItem('qa-live-host');setSession(null);setView(null)}}>Create another room</button>}</div><div className="ea-panel"><PanelTitle icon="trophy">{view?.rules?.mode==='official'?'Private submission tracking':'Class results'}</PanelTitle><Rankings rows={view?.leaderboard}/><ClassSummary view={view}/>{phase==='results'&&<GradePanel view={view} busy={busy} control={control}/>}</div></>}{error&&<p role="alert" className="ea-error">{error}</p>}</article></section>}
-function QRScanner({onCode,onClose}){const video=useRef(null),[error,setError]=useState('');useEffect(()=>{let live=true,stream,t;async function run(){try{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.BarcodeDetector)throw Error('In-app camera scanning is unavailable here. Use your phone camera to open the host QR link or enter the room code.');const detector=new window.BarcodeDetector({formats:['qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(!live){stream.getTracks().forEach(x=>x.stop());return}video.current.srcObject=stream;await video.current.play();const loop=async()=>{if(!live)return;try{const codes=await detector.detect(video.current);for(const c of codes){let code=c.rawValue;try{code=new URL(code).searchParams.get('room')}catch{}if(/^\d{6}$/.test(code||'')){onCode(code);return}}}catch{}if(live)t=setTimeout(loop,250)};loop()}catch(e){if(live)setError(e.message)}}run();return()=>{live=false;clearTimeout(t);stream?.getTracks().forEach(x=>x.stop())}},[]);return <div className="ea-panel stack"><video ref={video} muted playsInline style={{width:'100%',maxHeight:240}} aria-label="QR camera"/>{error&&<p role="alert">{error}</p>}<button type="button" onClick={onClose}>Close scanner</button></div>}
+function useClock(active=true){const [now,setNow]=useState(0);useEffect(()=>{if(!active)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(t)},[active]);return now}
+const noPlayers = [];
+
+export function EdgeHost({quiz,rules,user,Avatar,dark,onBack,hostProgress}){
+const [session,setSession]=useState(null),[view,setView]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[base,setBase]=useState(''),[origin,setOrigin]=useState('');
+const mounted=useRef(false),initialAttempt=useRef(false),inFlight=useRef(false),reuseRoom=useRef(true);
+const phase = view?.phase;
+const isLive = Boolean(phase && phase !== 'lobby' && phase !== 'results');
+const now = useClock(isLive);
+
+const prepare=useCallback(async endpoint=>{
+  if(inFlight.current)return;
+  inFlight.current=true;
+  setBusy(true);
+  setError('');
+  try{
+    const saved=reuseRoom.current?local('qa-live-host'):null;
+    const selectedMode=rules?.mode||'casual';
+    const roomRules=saved?.rules;
+    const sameRules=(roomRules?.mode||'casual')===selectedMode&&(selectedMode==='official'||(
+      (roomRules?.leaderboard!==false)===(rules?.leaderboard!==false)&&
+      ['multiplier','survival','mystery'].every(rule=>Boolean(roomRules?.[rule])===Boolean(rules?.[rule]))
+    ));
+    if(saved?.quizId===quiz.id&&saved.title===quiz.title&&saved.total===quiz.questions.length&&sameRules){
+      try{
+        const current=await request(endpoint+'/host/state',{code:saved.code,hostToken:saved.hostToken});
+        if(mounted.current){setSession(saved);setView(current)}
+        return;
+      }catch(error){
+        if(error.status!==404&&error.status!==403)throw error;
+      }
+    }
+    const packaged=await exportQuiz(quiz);
+    if(!mounted.current)return;
+    const created=await request(endpoint+'/rooms',{quiz:packaged,host:user.name,rules});
+    if(!mounted.current)return;
+    const current={...created,quizId:quiz.id};
+    setSession(current);
+    setView(current);
+    try{save('qa-live-host',current)}catch{}
+  }catch(error){
+    if(mounted.current)setError(error.message+' — Check that the local room service is running.');
+  }finally{
+    inFlight.current=false;
+    if(mounted.current)setBusy(false);
+  }
+},[quiz,rules,user.name]);
+
+useEffect(()=>{
+  mounted.current=true;
+  if(!initialAttempt.current){
+    initialAttempt.current=true;
+    const endpoint=coordinator();
+    setBase(endpoint);
+    setOrigin(location.origin);
+    prepare(endpoint);
+  }
+  return()=>{mounted.current=false};
+},[prepare]);
+
+function createAnother(){
+  reuseRoom.current=false;
+  setSession(null);
+  setView(null);
+  prepare(base);
+}
+usePoll(async alive=>{try{const v=await request(base+'/host/state',{code:session.code,hostToken:session.hostToken});if(alive()){setView(old=>old&&(old.stage>v.stage||old.serverNow>v.serverNow)?old:v)}}catch(e){if(alive())setError(e.message)}},!!session&&!!base,1200);
+async function advance(){setBusy(true);setError('');try{const v=await request(base+'/host/advance',{code:session.code,hostToken:session.hostToken});setView(old=>old?.serverNow>v.serverNow?old:{...old,...v})}catch(e){setError(e.message)}finally{setBusy(false)}}
+async function control(route,extra={}){setBusy(true);setError('');try{const result=await request(base+route,{code:session.code,hostToken:session.hostToken,...extra});if(result.phase)setView(old=>old?.serverNow>result.serverNow?old:{...old,...result});const v=await request(base+'/host/state',{code:session.code,hostToken:session.hostToken});setView(old=>old?.serverNow>v.serverNow?old:v)}catch(e){setError(e.message)}finally{setBusy(false)}}
+const players = view?.submissions || noPlayers;
+const shareOrigin = (view?.webUrl || session?.webUrl || origin).replace(/\/$/, '');
+const sharing = session && shareOrigin ? {
+  code: String(session.code),
+  entryUrl: shareOrigin,
+  link: shareOrigin + '/?room=' + session.code,
+  qr: base + '/qr?room=' + session.code + '&web=' + encodeURIComponent(shareOrigin + '/'),
+  localOnly: /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(shareOrigin),
+} : null;
+const resultsTitle = view?.rules?.mode === 'official' ? 'Private submission tracking' : 'Class results';
+
+return <section className="host-lobby ea">
+  <HostLobbyHeader title={quiz.title} dark={dark} playerCount={session ? players.length : null}
+    nodeCount={view?.nodes?.length ?? 0} sharing={isLive ? sharing : null} hasRoom={Boolean(session)}
+    onBack={() => {
+      if (!session || confirm('Leave the host screen? The room remains open.')) onBack();
+    }}/>
+  {!session && <div className="host-lobby-content host-lobby-preparing">
+    {hostProgress}
+    <h2>{error ? 'Could not prepare lobby' : 'Preparing lobby'}</h2>
+    {error ? <>
+      <p className="host-lobby-error" role="alert">{error}</p>
+      <button type="button" className="host-lobby-primary" disabled={busy || !base} onClick={() => prepare(base)}>Retry connection</button>
+    </> : <p role="status">Connecting to the room service and preparing your quiz…</p>}
+  </div>}
+  {session && phase === 'lobby' && <div className="host-lobby-content host-lobby-waiting">
+    {sharing && <RoomShare key={'share-' + session.code} {...sharing}/>}
+    <PlayerRoster key={'players-' + session.code} players={players} Avatar={Avatar}/>
+    <button type="button" className="host-lobby-primary" disabled={busy} onClick={advance}>Start game <span aria-hidden="true">→</span></button>
+    {error && <p className="host-lobby-error" role="alert">{error}</p>}
+  </div>}
+  {session && isLive && <div className="host-lobby-content">
+    <HostRound view={view} now={now || Date.now()} busy={busy} onAdvance={advance} onPause={() => control('/host/pause')}/>
+    {error && <p className="host-lobby-error" role="alert">{error}</p>}
+    <details className="host-lobby-tracking">
+      <summary>{resultsTitle}</summary>
+      <Rankings rows={view.leaderboard}/>
+      <ClassSummary view={view}/>
+    </details>
+  </div>}
+  {session && phase === 'results' && <div className="host-lobby-content host-lobby-results">
+    <h2>{resultsTitle}</h2>
+    <Rankings rows={view.leaderboard}/>
+    <ClassSummary view={view}/>
+    <GradePanel view={view} busy={busy} control={control}/>
+    {error && <p className="host-lobby-error" role="alert">{error}</p>}
+    <button type="button" className="host-lobby-primary" disabled={busy} onClick={createAnother}>Create another room</button>
+  </div>}
+</section>;
+}
+
 function AnswerControls({q,disabled,submit}){const [selected,setSelected]=useState([]),[text,setText]=useState('');const multi=['ms','seq'].includes(q.type);return <div className="stack">{q.type==='id'?<input aria-label="Your answer" placeholder="Type your answer" maxLength={500} value={text} disabled={disabled} onChange={e=>setText(e.target.value)}/>:<div className="options game-options">{q.choices.map((c,i)=><button key={i} disabled={disabled} aria-pressed={selected.includes(i)} className={'choice choice-'+i+(selected.includes(i)?' typed-chosen':'')} onClick={()=>multi?setSelected(s=>s.includes(i)?s.filter(x=>x!==i):[...s,i]):submit(i)}><span className="choice-letter">{q.type==='seq'&&selected.includes(i)?selected.indexOf(i)+1:String.fromCharCode(65+i)}</span><span>{c}{q.options?.[i]&&<img className="ea-question-image" src={q.options[i]} alt="Answer image"/>}</span></button>)}</div>}{q.type==='seq'&&<p>Order: {selected.map(i=>q.choices[i]).join(' → ')}</p>}{(multi||q.type==='id')&&<button className="yellow" disabled={disabled||(q.type==='id'?!text.trim():q.type==='seq'?selected.length!==q.choices.length:!selected.length)} onClick={()=>submit(q.type==='id'?text:selected)}>Submit answer</button>}</div>}
-export function EdgeJoin({user,Pixel,Avatar,chosen,onBack,initialCode='',onResult,onPractice}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[discovery,setDiscovery]=useState([]),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[ranking,setRanking]=useState([]),[localRanks,setLocalRanks]=useState([]),[scan,setScan]=useState(false),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null);const now=useClock(),recorded=useRef(false),viewRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
-async function join(e){e?.preventDefault();if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);setDiscovery(results);setReason(useDistance?'Physical proximity, then latency':'Network proximity (latency fallback)');if(!eligible.length)throw Error('No eligible node is reachable');const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
+export function EdgeJoin({user,Pixel,dark,onBack,initialCode='',onResult,onPractice}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[discovery,setDiscovery]=useState([]),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[ranking,setRanking]=useState([]),[localRanks,setLocalRanks]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+const updateCode=useCallback(next=>{setCode(next);setError('')},[]);
+async function join(e){e?.preventDefault();if(busy||!base)return;if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);setDiscovery(results);setReason(useDistance?'Physical proximity, then latency':'Network proximity (latency fallback)');if(!eligible.length)throw Error('No eligible node is reachable');const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
 usePoll(async alive=>{try{const v=await request(assignment.url+'/player/state',{token:assignment.token,knownStage:viewRef.current?.question?viewRef.current.stage:null});if(alive()){setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now());setConnected(true);setError('')}}catch(e){if(alive()){setConnected(false);setError('Connection interrupted. Retrying original Node '+assignment.node+' only. '+e.message)}}},!!assignment,900);
 usePoll(async alive=>{try{const r=await request(base+'/leaderboard?room='+assignment.code);if(alive())setRanking(r.leaderboard)}catch{}},!!assignment&&!!base,2000);
 usePoll(async alive=>{try{const r=await request(assignment.url+'/local-leaderboard?room='+assignment.code);if(alive())setLocalRanks(r)}catch{}},!!assignment,2000);
@@ -42,7 +155,16 @@ usePoll(async alive=>{try{const g=await request(base+'/player/grade',{token:assi
 useEffect(()=>{if(view?.phase==='results'&&view.rules?.mode!=='official'&&!recorded.current&&assignment){recorded.current=true;if(view.quizKey){const bestKey='qa-live-best:'+view.quizKey;const previous=local(bestKey,0);const value=Math.max(previous,view.score);save(bestKey,value);setBest(value)}const k='qa-live-recorded:'+assignment.code;if(!local(k,false)){save(k,true);onResult?.({quizId:'edge-'+assignment.code,title:view.title,score:view.score,maxPoints:view.maximum,correctCount:view.correctCount,total:view.total,mode:'multiplayer',date:new Date().toISOString()})}}},[view,assignment,onResult]);
 async function submit(answer){if(busy||!connected)return;setBusy(true);setError('');try{const v=await request(assignment.url+'/player/answer',{token:assignment.token,stage:view.stage,answer,knownStage:view.stage});setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now())}catch(e){setError(e.message)}finally{setBusy(false)}}
 function leave(){if(view?.phase!=='results'&&!confirm('Leave this screen? Your node assignment stays locked; you can resume the same room.'))return;if(view?.phase==='results'){localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code)}onBack()}
-const remaining=Math.max(0,Math.ceil(((view?.end||0)-(view?.pauseAt||now+clockOffset))/1000)),q=view?.question,phase=view?.phase;return <section className="mp-arcade mp-lobby mp-unified ea"><NavIconButton inHeader exit={!!assignment} label={assignment?"Leave room screen":"Back to Multiplayer"} onClick={assignment?leave:onBack}/><article className="mp-cabinet mp-purple mp-lobby-console"><Banner Pixel={Pixel} title={!assignment?'JOIN THE ARENA':phase==='results'?'GAME RESULTS':q?'QUIZ IN PROGRESS':'GET READY'} sub={!assignment?'Enter your room code or scan the host QR with your phone camera.':'Your assigned edge node stays locked throughout the quiz.'}/>{!assignment?<form className="ea-panel stack ea-join-form" onSubmit={join}><div className="mp-lobby-avatar"><Avatar chosen={chosen} transparent/></div><label>Player name<input maxLength={40} required value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your name"/></label><label>Room code<div className="mp-code-field ea-entry-code"><input inputMode="numeric" autoComplete="off" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))} placeholder="Six digits"/><div className="mp-digits" aria-hidden="true">{Array.from({length:6},(_,i)=><span className={i===code.length?'next-digit':''} key={i}>{code[i]||'–'}</span>)}</div></div></label><button className="green" disabled={busy||!base}>{busy?'Finding nearest available node…':'Find node & join'}</button><button className="ea-gold-button" type="button" onClick={()=>setScan(v=>!v)}><ArtIcon name="search"/> Scan QR code</button>{scan&&<QRScanner onCode={c=>{setCode(c);setScan(false)}} onClose={()=>setScan(false)}/>}<small>Location is requested once on supported secure origins. If unavailable, network latency is used.</small></form>:<><div className={'ea-panel ea-connection'+(connected?' ea-connected':' ea-reconnecting')}><div className="ea-connection-main"><ArtIcon name="lock"/><div><strong>Node {assignment.node} · Assignment locked</strong><p role="status">{connected?'Connected to original edge node':'Reconnecting to original edge node'}</p></div></div><strong className="ea-score-chip">{view?.rules?.mode==='official'?'Official assessment':`${view?.score??0} pts`}</strong></div>{reason&&<div className="ea-panel"><PanelTitle icon="wifi">Node discovery</PanelTitle><small>{reason}</small><NodeTiles nodes={discovery} assigned={assignment.node}/></div>}{phase==='results'&&view?.rules?.mode==='official'?<div className="ea-panel stack"><h2>{grade?.released?`${grade.score} / ${grade.maximum} points`:'Submission complete'}</h2><p>{grade?.released?'Your grade has been released.':'Your grade is private until the host releases it.'}</p>{grade?.practice&&<button className="yellow" onClick={()=>{localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code);onPractice?.(grade.practice)}}>Save released practice quiz</button>}</div>:phase==='results'?<div className="ea-panel"><h2>{view.score} / {view.maximum} points</h2><p>Quiz complete. Overall rankings update when nodes synchronize. Bonus-enabled rooms display a theoretical points cap.</p>{best!==null&&<p>Personal best for these quiz settings: {best} points</p>}{view.rules?.leaderboard!==false&&<><h3>Node {assignment.node} leaderboard</h3><Rankings rows={localRanks}/></>}</div>:q?<div className="ea-panel stack ea-gameplay"><div className="ea-question-head"><strong>Question {view.stage+1} of {view.total}</strong><strong className="ea-timer"><ArtIcon name="clock"/>{remaining}s · {q.points} pts</strong></div>{view.rules?.mode==='casual'&&<div className="ea-casual-stats">{view.rules.survival&&<strong>Lives: {view.lives??3}/3</strong>}<strong>Streak: {view.streak??0}</strong>{view.card&&<strong>Mystery card: {view.card==='double'?'Double Strike':'Life Shield'} · next answer</strong>}{view.eliminated&&<strong>Survival run ended — wait for results</strong>}</div>}<h2>{q.text}</h2>{q.image&&<img className="ea-question-image" src={q.image} alt="Question image"/>}{q.audio&&<audio controls preload="metadata" src={q.audio}/>}<AnswerControls key={view.stage} q={q} disabled={busy||!connected||view.answered||view.eliminated||phase!=='question'||remaining===0} submit={submit}/>{view.answered?<p role="status">{view.rules?.mode==='official'?'Answer recorded. Waiting for next question.':`${view.answer.correct?'Correct':'Incorrect'} · +${view.answer.points} points. Waiting for next question.`}</p>:phase==='locked'||remaining===0?<p>Time is up. Waiting for the host.</p>:null}</div>:<div className="ea-panel"><h2>{view?.title||'Connecting to your assigned node'}</h2><p>Waiting for the host to start the game.</p></div>}{view?.rules?.leaderboard!==false&&view?.rules?.mode!=='official'&&<div className="ea-panel"><PanelTitle icon="trophy">Live overall leaderboard</PanelTitle><Rankings rows={ranking}/></div>}</>}{assignment&&phase==='results'&&<ChallengeForm base={base} assignment={assignment} view={view} closed={grade?.released}/>}{error&&<p role="alert" className="ea-error">{error}</p>}</article></section>}
+if (!assignment) return <JoinEntry code={code} onCodeChange={updateCode} displayName={displayName}
+  onNameChange={setDisplayName} defaultName={user.name} dark={dark} error={error} busy={busy}
+  ready={Boolean(base)} onJoin={join} onBack={onBack}/>;
+const remaining=Math.max(0,Math.ceil(((view?.end||0)-(view?.pauseAt||now+clockOffset))/1000)),q=view?.question,phase=view?.phase;
+return <section className="mp-arcade mp-lobby mp-unified ea">
+  <NavIconButton inHeader exit label="Leave room screen" onClick={leave}/>
+  <article className="mp-cabinet mp-purple mp-lobby-console">
+    <Banner Pixel={Pixel} title={phase==='results'?'GAME RESULTS':q?'QUIZ IN PROGRESS':'GET READY'}
+      sub="Your assigned edge node stays locked throughout the quiz."/>
+    <div className={'ea-panel ea-connection'+(connected?' ea-connected':' ea-reconnecting')}><div className="ea-connection-main"><ArtIcon name="lock"/><div><strong>Node {assignment.node} · Assignment locked</strong><p role="status">{connected?'Connected to original edge node':'Reconnecting to original edge node'}</p></div></div><strong className="ea-score-chip">{view?.rules?.mode==='official'?'Official assessment':`${view?.score??0} pts`}</strong></div>{reason&&<div className="ea-panel"><PanelTitle icon="wifi">Node discovery</PanelTitle><small>{reason}</small><NodeTiles nodes={discovery} assigned={assignment.node}/></div>}{phase==='results'&&view?.rules?.mode==='official'?<div className="ea-panel stack"><h2>{grade?.released?`${grade.score} / ${grade.maximum} points`:'Submission complete'}</h2><p>{grade?.released?'Your grade has been released.':'Your grade is private until the host releases it.'}</p>{grade?.practice&&<button className="yellow" onClick={()=>{localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code);onPractice?.(grade.practice)}}>Save released practice quiz</button>}</div>:phase==='results'?<div className="ea-panel"><h2>{view.score} / {view.maximum} points</h2><p>Quiz complete. Overall rankings update when nodes synchronize. Bonus-enabled rooms display a theoretical points cap.</p>{best!==null&&<p>Personal best for these quiz settings: {best} points</p>}{view.rules?.leaderboard!==false&&<><h3>Node {assignment.node} leaderboard</h3><Rankings rows={localRanks}/></>}</div>:q?<div className="ea-panel stack ea-gameplay"><div className="ea-question-head"><strong>Question {view.stage+1} of {view.total}</strong><strong className="ea-timer"><ArtIcon name="clock"/>{remaining}s · {q.points} pts</strong></div>{view.rules?.mode==='casual'&&<div className="ea-casual-stats">{view.rules.survival&&<strong>Lives: {view.lives??3}/3</strong>}<strong>Streak: {view.streak??0}</strong>{view.card&&<strong>Mystery card: {view.card==='double'?'Double Strike':'Life Shield'} · next answer</strong>}{view.eliminated&&<strong>Survival run ended — wait for results</strong>}</div>}<h2>{q.text}</h2>{q.image&&<img className="ea-question-image" src={q.image} alt="Question image"/>}{q.audio&&<audio controls preload="metadata" src={q.audio}/>}<AnswerControls key={view.stage} q={q} disabled={busy||!connected||view.answered||view.eliminated||phase!=='question'||remaining===0} submit={submit}/>{view.answered?<p role="status">{view.rules?.mode==='official'?'Answer recorded. Waiting for next question.':`${view.answer.correct?'Correct':'Incorrect'} · +${view.answer.points} points. Waiting for next question.`}</p>:phase==='locked'||remaining===0?<p>Time is up. Waiting for the host.</p>:null}</div>:<div className="ea-panel"><h2>{view?.title||'Connecting to your assigned node'}</h2><p>Waiting for the host to start the game.</p></div>}{view?.rules?.leaderboard!==false&&view?.rules?.mode!=='official'&&<div className="ea-panel"><PanelTitle icon="trophy">Live overall leaderboard</PanelTitle><Rankings rows={ranking}/></div>}{phase==='results'&&<ChallengeForm base={base} assignment={assignment} view={view} closed={grade?.released}/>}{error&&<p role="alert" className="ea-error">{error}</p>}</article></section>}
 
 function csvCell(value){let v=String(value??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
 function exportResults(view){const rows=[['Player','Node','Score','Submitted answers','Total questions'],...(view.submissions||[]).map(p=>[p.name,p.node,p.score,Object.keys(p.answers||{}).length,view.total])];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='quiz-arena-'+view.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

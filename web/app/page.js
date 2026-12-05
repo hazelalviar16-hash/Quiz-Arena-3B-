@@ -148,25 +148,28 @@ const themeSelect=<label>Theme <select value={theme} onChange={e=>setTheme(e.tar
 if(!ready)return <div className="loading">Loading Quiz Arena…</div>;
 if(!user)return <ArcadeEntry dark={dark} onEnter={player=>{setUser({name:player});setScreen(joinFromLink?'join':'dashboard')}}/>;
 const editingQuiz = screen === 'manual' || screen === 'soloManual';
+const focusedHostRoom = screen === 'edgeHost' && Boolean(room);
 const hostPhase = {
   hostType: 'type', libraryHostType: 'type', host: 'quiz', ai: 'quiz', bank: 'quiz',
   saved: 'quiz', setup: 'setup', lobby: room?.host ? 'lobby' : undefined,
 }[screen];
-return <div className={'shell '+(editingQuiz?' qa-editor-shell ':'')+(collapsed&&!editingQuiz?'collapsed':'')+(screen==='game'?' playing':'')+(screen==='game'&&mode==='solo'?' qa-focus-shell':'')+(screen==='dashboard'?' hub-dashboard':'')+(screen==='setup'?' qa-host-setup':'')}>{!editingQuiz&&<aside><div className="brand"><img src={img('brand/'+(collapsed?'app-icon':dark?'logo-dark':'logo'))} alt="Quiz Arena"/><button title={collapsed?"Expand sidebar":"Collapse sidebar"} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v14H4z M9 5v14"/><path d={collapsed?"m12 9 3 3-3 3":"m15 9-3 3 3 3"}/></svg></button></div><nav className="hub-nav">{navGroups.map(([group,items])=><div className="hub-nav-group" key={group}><small>{group}</small>{items.map(([id,label,i])=><button key={id} title={label} aria-label={label} aria-current={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'page':undefined} className={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'active':''} onClick={()=>go(id)}><ArenaIcon name={i}/><span>{label}</span></button>)}</div>)}</nav></aside>}<main className={screen==='game'?'game-main':screen==='dashboard'?'dashboard-main':''}>{!editingQuiz&&<header className="qa-global-page-header"><div className="qa-page-heading"><div id="qa-page-back-slot" className="qa-page-back-slot"/><h1>{nav.find(n=>n[0]===screen)?.[1]||({soloCreate:'Create Quiz',soloSetup:'Practice Setup',soloMaterial:'Learning Materials',soloFlashcards:'Flashcard Builder',soloProgress:'Progress & Rewards',soloReview:'Attempt Review',soloManual:'Quiz editor',soloAI:'AI-Assisted',soloBank:'Question Bank',hostType:'Host Game',libraryHostType:'Host Game',host:'Host Game',join:'Join Game',manual:'Quiz editor',ai:'AI-Assisted',saved:'Saved Quizzes',lobby:'Game lobby',edgeHost:'Game lobby',bank:'Question Bank',study:'Study Deck',setup:'Game Setup',moderator:'Session Control',game:'Quiz in progress',results:'Results'}[screen])}</h1></div><div className="header-tools account-wrap qa-account" ref={accountRef}><button className="player-chip qa-account-trigger" type="button" aria-expanded={menu} aria-controls="account-dropdown" onClick={()=>setMenu(v=>!v)}><Avatar chosen={chosen} small/><span>{user.name}</span><svg className="qa-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>{menu&&<div className="account-dropdown qa-account-menu" id="account-dropdown" aria-label="Account options"><small>MY ACCOUNT</small><button type="button" onClick={()=>go('profile')}><ArenaIcon name="profile"/><span>My Profile</span></button><button type="button" onClick={()=>go('settings')}><ArenaIcon name="settings"/><span>Settings</span></button><div className="qa-menu-divider"/><button type="button" className="qa-signout" onClick={()=>{if(confirm('Sign out of this local profile?')){setMenu(false);setUser(null);setName('');setScreen('dashboard');setNotice('')}}}><ArenaIcon name="logout"/><span>Sign out</span></button></div>}</div></header>}
+return <div className={'shell '+(editingQuiz?' qa-editor-shell ':'')+(collapsed&&!editingQuiz?'collapsed':'')+(screen==='game'?' playing':'')+(screen==='game'&&mode==='solo'?' qa-focus-shell':'')+(screen==='dashboard'?' hub-dashboard':'')+(screen==='setup'?' qa-host-setup':'')+(focusedHostRoom?' qa-host-lobby-shell':'')}>{!editingQuiz&&!focusedHostRoom&&<aside><div className="brand"><img src={img('brand/'+(collapsed?'app-icon':dark?'logo-dark':'logo'))} alt="Quiz Arena"/><button title={collapsed?"Expand sidebar":"Collapse sidebar"} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v14H4z M9 5v14"/><path d={collapsed?"m12 9 3 3-3 3":"m15 9-3 3 3 3"}/></svg></button></div><nav className="hub-nav">{navGroups.map(([group,items])=><div className="hub-nav-group" key={group}><small>{group}</small>{items.map(([id,label,i])=><button key={id} title={label} aria-label={label} aria-current={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'page':undefined} className={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'active':''} onClick={()=>go(id)}><ArenaIcon name={i}/><span>{label}</span></button>)}</div>)}</nav></aside>}<main className={screen==='game'?'game-main':screen==='dashboard'?'dashboard-main':''}>{!editingQuiz&&!focusedHostRoom&&<header className="qa-global-page-header"><div className="qa-page-heading"><div id="qa-page-back-slot" className="qa-page-back-slot"/><h1>{nav.find(n=>n[0]===screen)?.[1]||({soloCreate:'Create Quiz',soloSetup:'Practice Setup',soloMaterial:'Learning Materials',soloFlashcards:'Flashcard Builder',soloProgress:'Progress & Rewards',soloReview:'Attempt Review',soloManual:'Quiz editor',soloAI:'AI-Assisted',soloBank:'Question Bank',hostType:'Host Game',libraryHostType:'Host Game',host:'Host Game',join:'Join Game',manual:'Quiz editor',ai:'AI-Assisted',saved:'Saved Quizzes',lobby:'Game lobby',edgeHost:'Game lobby',bank:'Question Bank',study:'Study Deck',setup:'Game Setup',moderator:'Session Control',game:'Quiz in progress',results:'Results'}[screen])}{screen==='host'&&<span className="mp-host-mode">{hostQuizType==='official'?'Official Quiz':'Casual Quiz'}</span>}</h1></div><div className="header-tools account-wrap qa-account" ref={accountRef}><button className="player-chip qa-account-trigger" type="button" aria-expanded={menu} aria-controls="account-dropdown" onClick={()=>setMenu(v=>!v)}><Avatar chosen={chosen} small/><span>{user.name}</span><svg className="qa-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>{menu&&<div className="account-dropdown qa-account-menu" id="account-dropdown" aria-label="Account options"><small>MY ACCOUNT</small><button type="button" onClick={()=>go('profile')}><ArenaIcon name="profile"/><span>My Profile</span></button><button type="button" onClick={()=>go('settings')}><ArenaIcon name="settings"/><span>Settings</span></button><div className="qa-menu-divider"/><button type="button" className="qa-signout" onClick={()=>{if(confirm('Sign out of this local profile?')){setMenu(false);setUser(null);setName('');setScreen('dashboard');setNotice('')}}}><ArenaIcon name="logout"/><span>Sign out</span></button></div>}</div></header>}
 {screen==='dashboard'&&<><div className="card hero"><div className="hero-copy"><h2 className="welcome-title" aria-label="Welcome to Quiz Arena"><span className="welcome-ribbon">WELCOME TO</span><span className="welcome-wordmark"><Pixel text="QUIZ ARENA"/></span></h2><p>Good to see you, {user.name}. Ready to play?</p></div><div className="hero-art"><span className="arcade-spark spark-one" aria-hidden="true"/><span className="arcade-spark spark-two" aria-hidden="true"/><img className="machine" src={img('illustrations/arcade-machine')} alt="Arcade machine"/><div className="mascot"><Avatar chosen={chosen} transparent/></div></div></div><div className="arcade-score-row">{[['flame','Daily streak',`${streak} day${streak===1?'':'s'}`],['trophy','Completed quizzes',history.length],['book','Saved quizzes',quizzes.length]].map(([i,n,v])=><article className={`arcade-score-tile arcade-score-${i}`} key={i}><span className="arcade-score-icon"><ArenaIcon name={i}/></span><span className="arcade-score-label">{n}</span><strong className="arcade-score-value">{v}</strong></article>)}</div><div className="section-line"><h2>Choose your arena</h2></div><div className="grid two">{[['multi','Multiplayer','Compete','Join a room or host a quiz.','red','multiplayer'],['solo','Solo Mode','Practice','Practice at your own pace.','blue','solo']].map(([c,n,t,d,b,s])=><article className={'card mode '+c} key={s}><div><span className="mode-tag">{t}</span><h3>{n}</h3><p>{d}</p><button className={b} onClick={()=>go(s)}>{s==='solo'?'Start practice':'Play multiplayer'} →</button></div><div className="mode-art" aria-hidden="true"><Avatar chosen={chosen} transparent/>{s==='multiplayer'&&<Avatar chosen={{...defaults,outfit:M.layers.outfit[1].id,hair:M.layers.hair[8].id}} transparent/>}<img className="mode-symbol" src={img('illustrations/'+s)} alt=""/></div></article>)}</div><div className="section-line"><h2>Player progress</h2></div><div className="grid three progress-grid"><article className="card"><h3>Achievements</h3><div className="badges">{badgeNames.slice(0,4).map(b=><img key={b} src={img('badges/'+b+(unlocked(b)?'':'-locked'))} alt={b}/>)}</div><button onClick={()=>go('achievements')}>View badges →</button></article><article className="card"><h3>Daily streak</h3><div className="days">{Array.from({length:7},(_,i)=><span key={i} className={i<Math.min(streak,7)?'earned':'unearned'}>{i+1}</span>)}</div><small>{streak} consecutive day{streak===1?'':'s'}</small></article><article className="card"><h3>Recent activity</h3>{history.length?<div className="activity">{history.slice(0,2).map((r,i)=><p key={i}>{r.title} <b>{scoreText(r)}</b></p>)}</div>:<div className="empty"><img src={img('illustrations/empty-activity')} alt=""/><div><b>No recent quizzes</b><br/><small>Your results appear here.</small></div></div>}<button className="hub-history-link" onClick={()=>go('learning')}>View history →</button></article></div></>}
-{screen==='multiplayer'&&<section className="mp-arcade"><div className="mp-banner mp-versus-banner"><div className="mp-banner-copy"><Pixel text="READY TO COMPETE?"/><p>Challenge your friends or host your own quiz.</p></div><div className="mp-versus-scene" aria-label="Two competing players"><div className="mp-versus-player"><Avatar chosen={chosen} transparent/></div><div className="mp-versus-badge"><Pixel text="VS"/></div><div className="mp-versus-player"><Avatar chosen={{...defaults,outfit:(M.layers.outfit.find(a=>a.id!==chosen.outfit)||M.layers.outfit[0]).id,hair:(M.layers.hair.find(a=>a.id!==chosen.hair)||M.layers.hair[0]).id}} transparent/></div></div></div><div className="mp-grid mp-two">{[['Join Game','join','Scan the host QR or enter the six-digit room code.','multiplayer','red'],['Host Game','hostType','Create a quiz or choose one from your library.','arcade-machine','blue']].map(([n,route,d,art,color])=><article className={'mp-cabinet mp-'+color} key={route}><div className="mp-marquee"><Pixel text={n.toUpperCase()}/></div><div className="mp-body"><img src={img('illustrations/'+art)} alt=""/><p>{d}</p></div><div className="mp-controls"><button type="button" onClick={()=>go(route)}>{n} <span aria-hidden="true">▶</span></button></div></article>)}</div></section>}
-{screen==='join'&&<EdgeJoin onPractice={q=>{setQuizzes(old=>old.some(x=>x.id===q.id)?old:[...old,q]);go('solo')}} user={user} Pixel={Pixel} Avatar={Avatar} chosen={chosen} initialCode={joinFromLink} onResult={r=>setHistory(h=>[r,...h])} onBack={()=>{setJoinFromLink('');if(location.search)window.history.replaceState({},'',location.pathname);go('multiplayer')}}/>}
+{screen==='multiplayer'&&<MultiplayerChoices onChoose={go}/>}
+{screen==='join'&&<EdgeJoin onPractice={q=>{setQuizzes(old=>old.some(x=>x.id===q.id)?old:[...old,q]);go('solo')}} user={user} Pixel={Pixel} dark={dark} initialCode={joinFromLink} onResult={r=>setHistory(h=>[r,...h])} onBack={()=>{setJoinFromLink('');if(location.search)window.history.replaceState({},'',location.pathname);go('multiplayer')}}/>}
 {hostPhase&&<HostProgress phase={hostPhase}/>}
 {(screen==='hostType'||screen==='libraryHostType')&&<QuizTypePicker quiz={screen==='libraryHostType'?pendingQuiz:null} onSelect={selectHostQuizType} onBack={()=>go(screen==='libraryHostType'?'library':'multiplayer')}/>}
-{screen==='host'&&<section className="mp-arcade mp-host-page"><BackButton onClick={()=>go('hostType')} label="Quiz type"/><div className="mp-banner"><div><Pixel text="BUILD YOUR QUIZ"/><p>{hostQuizType==='official'?'Official Quiz':'Casual Quiz'}</p></div><img src={img('illustrations/arcade-machine')} alt=""/></div><div className="mp-grid mp-three">{[['Manual','manual','Write your own questions from scratch.','Create quiz','red'],['AI-Assisted','ai','Turn lesson notes into editable quiz questions.','Generate draft','blue'],['Saved Quizzes','saved','Pick a quiz from your collection.','Open quizzes','gold']].map(([n,route,d,action,color])=><article className={'mp-cabinet mp-'+color} key={route}><div className="mp-marquee"><Pixel text={n.toUpperCase()}/></div><div className="mp-body mp-host-body"><svg viewBox="0 0 96 96" shapeRendering="crispEdges" aria-hidden="true">{route==='manual'?<g stroke="#201d19" strokeWidth="4"><path fill="#fff5e1" d="M15 12H69V83H15Z"/><path d="M25 30H58M25 42H58M25 54H48" stroke="#8f8165"/><path fill="#ffc83d" d="M45 68L76 29L85 37L54 76L42 80Z"/></g>:route==='ai'?<g stroke="#201d19" strokeWidth="4"><path fill="#4564ce" d="M8 19H78V68H8Z"/><path fill="#fff5e1" d="M16 27H70V60H16Z"/><path d="M43 68V81M25 81H61"/><path fill="#ffc83d" d="M69 8H86V28H80V36H75V28H69Z"/><path d="M28 38H58M28 48H48"/></g>:<g stroke="#201d19" strokeWidth="4"><path fill="#f65b45" d="M10 18H28V76H10Z"/><path fill="#4564ce" d="M28 12H46V76H28Z"/><path fill="#28ad83" d="M46 23H61V76H46Z"/><path fill="#ffc83d" d="M49 46H68L75 53H87V84H49Z"/><path d="M5 84H91"/></g>}</svg><p>{d}</p></div><div className="mp-controls"><button type="button" onClick={()=>{setEditing(null);setLibraryEdit(false);go(route)}}>{action} <span aria-hidden="true">▶</span></button></div></article>)}</div></section>}
+{screen==='host'&&<HostQuizChoices onBack={()=>go('hostType')} onChoose={route=>{
+  if(route!=='bank'){setEditing(null);setLibraryEdit(false)}
+  go(route);
+}}/>}
 {screen==='manual'&&<QuizEditor dark={dark} draft={draft} setDraft={setDraft} editQ={editQ} blank={blank} libraryEdit={libraryEdit} hostProgress={libraryEdit?null:<HostProgress phase="quiz"/>} onBack={()=>go(libraryEdit?'library':'host')} onSave={saveQuiz}/>}
 {screen==='bank'&&<QuestionBank quizzes={quizzes} onBack={()=>go('host')} onUse={questions=>{if(!confirm('Replace current draft with selected questions?'))return;setEditing(null);setLibraryEdit(false);setDraft({title:'',questions});go('manual')}}/>}
 {screen==='study'&&studyQuiz&&<StudyDeck key={studyQuiz.id} quiz={studyQuiz} initialMode={studyMode} initialDueOnly={studyDueOnly} onStudyRate={recordStudy} preferences={soloPrefs} favorite={favorites.includes(studyQuiz.id)} onFavorite={()=>toggleSoloFavorite([studyQuiz.id])} onBack={()=>go('solo')}/>}
-{screen==='host'&&<button className="yellow" onClick={()=>go('bank')}>Open Question Bank</button>}
  {screen==='setup'&&pendingQuiz&&<GameSetup quiz={pendingQuiz} quizType={hostQuizType} onQuizTypeChange={setHostQuizType} moderators={moderators} setModerators={setModerators} backLabel={setupOrigin==='lobby'?'Lobby':setupOrigin==='saved'?'Saved Quizzes':setupOrigin==='libraryHostType'?'Quiz type':'Host Game'} onBack={()=>go(setupOrigin)} onCreate={createLobby}/>}
- {screen==='edgeHost'&&room&&<EdgeHost rules={room.rules} quiz={room.quiz} user={user} Pixel={Pixel} Avatar={Avatar} chosen={chosen} hostProgress={<HostProgress phase="lobby"/>} onBack={()=>go('host')}/>}
+ {screen==='edgeHost'&&room&&<EdgeHost rules={room.rules} quiz={room.quiz} user={user} Avatar={Avatar} dark={dark} hostProgress={<HostProgress phase="lobby"/>} onBack={()=>go('host')}/>}
 {screen==='moderator'&&room?.host&&<ModeratorPreview room={room} onBack={()=>go('lobby')}/>}
-{screen==='ai'&&<article className="card stack narrow"><BackButton onClick={()=>go('host')} label="Host Game"/><AIQuizDraft topic={topic} setTopic={setTopic} onDraft={q=>{if(!confirm('Replace the current draft with generated questions?'))return;setEditing(null);setLibraryEdit(false);setDraft(q);go('manual')}} onManual={()=>{setEditing(null);setLibraryEdit(false);go('manual')}}/></article>}
+{screen==='ai'&&<AIQuizDraft onBack={()=>go('host')} backLabel="Host Game" topic={topic} setTopic={setTopic} onDraft={q=>{if(!confirm('Replace the current draft with generated questions?'))return;setEditing(null);setLibraryEdit(false);setDraft(q);go('manual')}} onManual={()=>{setEditing(null);setLibraryEdit(false);go('manual')}}/>}
 {screen==='soloSetup'&&practiceQuiz&&<PracticeSetup character={<Avatar chosen={chosen} transparent/>} quiz={practiceQuiz} bookmarks={bookmarks} onStart={q=>start(q)} onBack={()=>go('solo')}/>}
 {screen==='soloMaterial'&&<MaterialBuilder onBack={()=>go('soloAI')} onDraft={q=>{if(replaceSoloDraft()){setSoloDraft(q);go('soloManual')}}}/> }
 {screen==='soloFlashcards'&&<FlashcardBuilder onBack={()=>go('soloCreate')} onSave={q=>{setQuizzes(old=>[...old,q]);setSoloMode('cards');go('solo')}}/>}
@@ -174,7 +177,7 @@ return <div className={'shell '+(editingQuiz?' qa-editor-shell ':'')+(collapsed&
 {screen==='soloReview'&&soloReview&&<section className="card stack qa-solo-tools"><NavIconButton inHeader label="Back to Progress & Rewards" onClick={()=>go('soloProgress')}/><h2>{soloReview.title}</h2>{soloReview.questions?.map((q,i)=><div className="hub-review" key={i}><b>{i+1}. {q[0]}</b><p>Your answer: {answerText(q,soloReview.answers?.[i])}</p><p>Correct answer: {solution(q)}</p>{q[3]?.explanation&&<p>Explanation: {q[3].explanation}</p>}</div>)}{!soloReview.questions&&<p>Older attempt has no recorded questions.</p>}<button disabled={!soloReview.questions?.some((q,j)=>!correct(q,soloReview.answers?.[j]))} onClick={()=>retryMissed(soloReview)}>Retry missed questions</button></section>}
 {screen==='soloCreate'&&<SoloCreate character={<Avatar chosen={chosen} transparent/>} onFlashcards={()=>go('soloFlashcards')} onMaterials={()=>go('soloMaterial')} onBack={()=>go('solo')} hasDraft={hasSoloDraft} onManual={()=>go('soloManual')} onAI={()=>go('soloAI')} onBank={()=>go('soloBank')}/>}
 {screen==='soloManual'&&<QuizEditor solo dark={dark} draft={soloDraft} setDraft={setSoloDraft} editQ={(i,fn)=>setSoloDraft(d=>({...d,questions:d.questions.map((q,j)=>j===i?fn(q):q)}))} blank={blank} libraryEdit backLabel="Solo Mode" onBack={()=>go('solo')} onSave={()=>saveSoloQuiz()} onPractice={()=>saveSoloQuiz(true)}/>}
-{screen==='soloAI'&&<article className="card stack qa-solo-tools qa-flow-page"><BackButton onClick={()=>go('soloCreate')} label="Create Quiz"/><div className="qa-flow-modes qa-ai-sources"><button type="button" aria-pressed="true">Enter topic</button><button type="button" onClick={()=>go('soloMaterial')}>Upload file / paste notes</button></div><AIQuizDraft topic={topic} setTopic={setTopic} onDraft={q=>{if(!replaceSoloDraft())return;setSoloDraft(q);go('soloManual')}} onManual={()=>go('soloManual')}/></article>}
+{screen==='soloAI'&&<AIQuizDraft onBack={()=>go('soloCreate')} backLabel="Create Quiz" onMaterials={()=>go('soloMaterial')} topic={topic} setTopic={setTopic} onDraft={q=>{if(!replaceSoloDraft())return;setSoloDraft(q);go('soloManual')}} onManual={()=>go('soloManual')}/>}
 {screen==='soloBank'&&<QuestionBank quizzes={quizzes} backLabel="Create Quiz" onBack={()=>go('soloCreate')} onUse={questions=>{if(!replaceSoloDraft())return;setSoloDraft({title:'',questions});go('soloManual')}}/>}
 {screen==='solo'&&<SoloHub studyLog={studyLog} preferences={soloPrefs} onSettings={()=>go('settings')} scheduleVersion={scheduleVersion} onBackup={backupSolo} onRestore={restoreSolo} onOffline={()=>{try{downloadOffline(quizzes)}catch(e){setNotice(e.message)}}} onCreate={()=>go('soloCreate')} onProgress={()=>go('soloProgress')} resumeSession={resumeSession} onResume={resumePractice} onDiscard={discardResume} onImport={importSolo} onDuplicate={q=>setQuizzes(a=>[...a,{...q,id:globalThis.crypto?.randomUUID?.()||Date.now().toString(),title:q.title+' (copy)'}])} onMetadata={patchSoloMetadata} onEdit={q=>{if(replaceSoloDraft(q))go('soloManual')}} quizzes={quizzes} history={history} favorites={favorites} onFavorite={toggleSoloFavorite} onDelete={deleteSoloQuiz} mode={soloMode} setMode={setSoloMode} onPlay={openPractice} onStudy={(q,m,due)=>{setStudyQuiz(q);setStudyMode(m);setStudyDueOnly(!!due);setSoloMode(m);go('study')}}/>}
 {screen==='saved'&&<><BackButton onClick={()=>go('host')} label="Host Game"/><p className="muted">Choose a saved quiz to host.</p><div className="grid two">{quizzes.map(q=><article className="card stack library-card" key={q.id}><img className="library-art" src={img('illustrations/solo')} alt=""/><h2>{q.title}</h2><small>{q.questions.length} questions · Individual timers</small><button className="blue" onClick={()=>host(q)}>Host quiz</button>{q.id!=='starter'&&<button onClick={()=>{if(confirm('Delete this saved quiz?'))setQuizzes(a=>a.filter(x=>x.id!==q.id))}}>Delete</button>}</article>)}</div></>}
@@ -193,30 +196,89 @@ return <div className={'shell '+(editingQuiz?' qa-editor-shell ':'')+(collapsed&
 {soloReminder&&<div className="qa-solo-reminder" role="status">Time for your daily study practice. <button onClick={()=>{setSoloReminder(false);go('solo')}}>Open Solo</button><button onClick={()=>setSoloReminder(false)}>Dismiss</button></div>}
 {notice&&<p className="notice" role="status">{notice}</p>}</main></div>}
 
-function QuizTypePicker({quiz,onSelect,onBack}){
-  const heading=useRef(null);
-  useEffect(()=>{heading.current?.focus()},[]);
-  return <section className="mp-arcade mp-mode-picker" aria-labelledby="quiz-type-heading">
-    <BackButton label={quiz?'Library':'Multiplayer'} onClick={onBack}/>
-    <div className="mp-banner">
-      <div>
-        <h2 id="quiz-type-heading" tabIndex={-1} ref={heading}>Choose quiz type</h2>
-        {quiz&&<p>{quiz.title}</p>}
-      </div>
+function MultiplayerChoices({onChoose}) {
+  const choices = [
+    {id: 'join', route: 'join', label: 'Join', hint: 'Enter a room code or scan a QR code.'},
+    {id: 'host', route: 'hostType', label: 'Host Game', hint: 'Create a quiz or choose one from your library.'},
+  ];
+
+  return <section className="mp-choices" aria-label="Multiplayer options">
+    {choices.map(({id, route, label, hint}) => (
+      <MultiplayerCard key={id} id={id} label={label} hint={hint}
+        illustration={'multiplayer-' + id} width={1711} height={919} onClick={() => onChoose(route)}/>
+    ))}
+  </section>;
+}
+
+function MultiplayerCard({id, label, hint, illustration, width, height, onClick}) {
+  return <button type="button" className="mp-choice" data-option={id}
+    aria-labelledby={'mp-choice-' + id} aria-describedby={'mp-choice-hint-' + id} onClick={onClick}>
+    <img className="mp-choice-art" src={'/assets/illustrations/' + illustration + '.webp'}
+      width={width} height={height} alt=""/>
+    <span className="mp-choice-content">
+      <span className="mp-choice-copy">
+        <strong id={'mp-choice-' + id}>{label}</strong>
+        <span id={'mp-choice-hint-' + id}>{hint}</span>
+      </span>
+      <span className="mp-choice-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+          strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+          <path d="M4 12h16m-6-6 6 6-6 6"/>
+        </svg>
+      </span>
+    </span>
+  </button>;
+}
+
+function QuizTypePicker({quiz, onSelect, onBack}) {
+  const heading = useRef(null);
+  useEffect(() => {heading.current?.focus();}, []);
+
+  return <section className="mp-mode-picker" aria-labelledby="quiz-type-heading">
+    <BackButton label={quiz ? 'Library' : 'Multiplayer'} onClick={onBack}/>
+    <h2 id="quiz-type-heading" tabIndex={-1} ref={heading}>Choose quiz type</h2>
+    {quiz && <p>{quiz.title}</p>}
+    <div className="mp-choices">
+      <MultiplayerCard id="casual" label="Casual Quiz" illustration="quiz-type-casual" width={1556} height={1011}
+        hint="Score for accuracy and speed. Add a leaderboard or arcade bonuses." onClick={() => onSelect('casual')}/>
+      <MultiplayerCard id="official" label="Official Quiz" illustration="quiz-type-official" width={1557} height={1010}
+        hint="Use fixed points, review submissions, and release grades privately." onClick={() => onSelect('official')}/>
     </div>
-    <div className="mp-grid mp-two">
-      <article className="mp-cabinet mp-gold">
-        <div className="mp-marquee"><h3>Casual Quiz</h3></div>
-        <div className="mp-body"><p>Score for correct answers and speed. Add a leaderboard or arcade bonuses.</p></div>
-        <div className="mp-controls"><button type="button" onClick={()=>onSelect('casual')}>Choose Casual</button></div>
-      </article>
-      <article className="mp-cabinet mp-blue">
-        <div className="mp-marquee"><h3>Official Quiz</h3></div>
-        <div className="mp-body"><p>Use fixed points. Review submissions and release grades privately.</p></div>
-        <div className="mp-controls"><button type="button" onClick={()=>onSelect('official')}>Choose Official</button></div>
-      </article>
+  </section>;
+}
+
+function HostQuizChoices({onChoose, onBack}) {
+  return <section className="mp-host-choices" aria-label="Quiz preparation options">
+    <BackButton label="Quiz type" onClick={onBack}/>
+    <div className="mp-choices">
+      <MultiplayerCard id="manual" label="Create manually" hint="Write your own questions."
+        illustration="host-quiz-manual" width={1556} height={1011} onClick={() => onChoose('manual')}/>
+      <MultiplayerCard id="ai" label="AI-assisted" hint="Turn lesson notes into a quiz draft."
+        illustration="host-quiz-ai" width={1556} height={1011} onClick={() => onChoose('ai')}/>
     </div>
-  </section>
+    <div className="mp-host-shortcuts" role="group" aria-label="Reuse quiz content">
+      <button type="button" onClick={() => onChoose('saved')}>
+        <svg viewBox="0 0 48 48" fill="none" stroke="#201d19" strokeWidth="2.5" aria-hidden="true" focusable="false">
+          <path fill="#f65b45" d="M8 12h9v27H8z"/>
+          <path fill="#4564ce" d="M17 7h10v32H17z"/>
+          <path fill="#28ad83" d="M27 14h8v25h-8z"/>
+          <path fill="#ffc83d" d="M29 22h7l3 4h4v13H29zM5 39h39v5H5z"/>
+        </svg>
+        <span>Saved quizzes</span>
+        <span className="mp-host-chevron" aria-hidden="true"/>
+      </button>
+      <button type="button" onClick={() => onChoose('bank')}>
+        <svg viewBox="0 0 48 48" fill="none" stroke="#201d19" strokeWidth="2.5" aria-hidden="true" focusable="false">
+          <rect x="14" y="7" width="29" height="22" rx="2" fill="#4564ce"/>
+          <rect x="9" y="13" width="29" height="22" rx="2" fill="#fcdfa1"/>
+          <rect x="4" y="19" width="29" height="22" rx="2" fill="#fff5e1"/>
+          <path d="M10 26h17m-17 6h12"/>
+        </svg>
+        <span>Question bank</span>
+        <span className="mp-host-chevron" aria-hidden="true"/>
+      </button>
+    </div>
+  </section>;
 }
 
 function BackButton({onClick,label}){return <NavIconButton inHeader label={"Back to "+label} onClick={onClick}/> }

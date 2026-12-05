@@ -1,14 +1,26 @@
 # Quiz Arena web design
 
+## Multiplayer
+
+Place Join and Host Game side by side on desktop and stack them on phones. Use the standalone, high-resolution mint flag and gold arcade scenes. Keep the illustration divider, action title, and arrow aligned across both cards. Each card is a single interactive target.
+
+## Joining a game
+
+Use one compact panel with six digit boxes backed by a single room-code input. Keep the sidebar and account controls out of the entry view. QR scanning and player name editing open dialogs, and any join error appears beside the code field. The panel uses the Quiz Arena wordmark, gold trim, and yellow primary action in both themes.
+
 ## Hosting a quiz
 
-Host Game opens with a choice between Casual and Official using the existing arcade cards. The selection carries through quiz preparation and can be revised in Game Setup. Hosting directly from the Library opens the same picker for the selected quiz.
+Host Game opens with the same card layout as Multiplayer. Casual uses the mint controller artwork and Official uses the gold clipboard artwork. The selection carries through quiz preparation and can be revised in Game Setup. Hosting directly from the Library opens the same picker for the selected quiz.
 
-Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup shows the quiz summary, scoring and rule choices, and the lobby action in one compact view. Keep the optional moderator preview in a dialog so it stays available without expanding the setup page.
+In Prepare quiz, show the selected quiz type beside the page title. Use the shared illustrated cards for Create manually and AI-assisted, with a compact shared panel below for Saved quizzes and Question bank.
+
+In AI-Assisted, offer PDF and topic as the two sources and keep manual editing available. The PDF flow uses a dialog with a local file picker, a grid of selectable page previews, and a selection summary. The page picker keeps its actions in the footer while previews scroll. The topic form places the topic and question options above the optional notes. On phones, keep the page's Back button and prioritize the controls.
+
+Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup places the illustrated quiz summary beside the scoring rules and Casual switches. Keep the optional moderator preview in a dialog. Create game lobby opens the lobby screen and starts room preparation immediately. Show the room code and QR when ready, or a retry action if preparation fails.
 
 ## Quiz editor
 
-The Multiplayer and Solo editors use a three-pane desktop workspace. The Quiz pane lists question thumbnails and completion status. The center pane holds the active question, media, and answers. The right pane holds question type, time, points, and question actions. On narrower screens the properties follow the editor and can be reached from the Properties button. On phones the Quiz pane uses a question selector.
+The Multiplayer and Solo editors use a three-pane desktop workspace. The Quiz pane shows a miniature preview of each question with its type, timer, media indicator, and answer slots. Highlight the selected question in gold and put its Duplicate and Remove actions beside the preview. The list scrolls independently with Add question below it. The center pane holds the active question, media, and answers. The right pane holds question type, time, points, and question actions. On narrower screens the properties follow the editor and can be reached from the Properties button. On phones the Quiz pane uses a question selector.
 
 The header holds the quiz title, preview, local draft status, and the action to finish editing. The title opens the cover controls and, in Solo, subject and folder fields.
 
