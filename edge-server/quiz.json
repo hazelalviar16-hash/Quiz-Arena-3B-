@@ -1,0 +1,1 @@
+{"room":"123456","version":1,"questions":[{"text":"What does CPU stand for?","choices":["Central Processing Unit","Computer Personal Unit","Central Power Utility"],"correct":0,"points":5,"seconds":30},{"text":"Which stores data permanently?","choices":["RAM","SSD","CPU register"],"correct":1,"points":10,"seconds":30}]}

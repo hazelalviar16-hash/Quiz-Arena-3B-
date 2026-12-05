@@ -1,0 +1,1 @@
+const {spawn}=require('node:child_process');const children=[['central'],['edge','A'],['edge','B'],['edge','C']].map(args=>spawn(process.execPath,['server.cjs',...args],{cwd:__dirname,stdio:'inherit'}));process.on('SIGINT',()=>{children.forEach(c=>c.kill());process.exit()});console.log('Open http://localhost:4100');

@@ -22,3 +22,9 @@ coverage/
 # System files
 .DS_Store
 Thumbs.db
+# Local edge databases and patch backups
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+.qa-phase2-backup-*/

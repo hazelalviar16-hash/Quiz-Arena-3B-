@@ -1,0 +1,23 @@
+/* Arcade Deluxe host/player lobby — scoped; other screens are unchanged. */
+.mp-unified .mp-lobby-console{--lobby-paper:#fff9ec;--lobby-ink:#30200e;--lobby-border:#d5a34c;--lobby-gold:#ffd36a;--mp-paper:var(--lobby-paper);--mp-ink:var(--lobby-ink);max-width:1240px;background:linear-gradient(150deg,#fff8e8,#ffedbf);color:var(--lobby-ink);border:2px solid #b88731;box-shadow:0 4px 0 #b88e46,inset 0 0 0 2px #fff7df;gap:0;padding:12px}
+.mp-unified .mp-lobby-console .mp-lit{background:linear-gradient(110deg,#ffc33e,#ffe59b,#ffcb4f);color:#30200e;border:2px solid #c18a2c;box-shadow:0 3px #c6a05b,inset 0 1px #fff9dc;margin-bottom:12px;padding:17px 24px;overflow:hidden}
+.mp-unified .mp-lobby-console .mp-lit:before,.mp-unified .mp-lobby-console .mp-lit:after{top:0;bottom:0;height:auto;width:65px;transform:none;opacity:.4;box-shadow:none;background:conic-gradient(#c58d282b 25%,transparent 0 50%,#fff4c66b 0 75%,transparent 0) 0 0/22px 22px;pointer-events:none}
+.mp-unified .mp-lobby-console .mp-lit:before{left:0}.mp-unified .mp-lobby-console .mp-lit:after{right:0}
+.qa-lobby-subtitle{margin:10px 0 0;font-weight:650;font-size:14px;position:relative}
+.mp-unified .mp-lobby-top{background:#fff2cf;border:1px solid var(--lobby-border);gap:12px;padding:12px}
+.mp-unified .mp-room-label{background:#ffda78;color:#30200e;border:1px solid #c69233}
+.mp-unified .mp-lobby-code{max-width:560px;justify-self:center;gap:8px}
+.mp-unified .mp-lobby-code span{aspect-ratio:1.22;max-height:78px;border:1px solid #c9953b;border-radius:9px;box-shadow:0 3px #d3af6d;font-size:clamp(22px,3vw,40px);background:#fffaf0;color:#30200e}
+.mp-unified .mp-copy{box-shadow:0 3px #b98a36;background:#ffd05a;border:1px solid #a5741d}
+.mp-unified .mp-info-panel{border:1px solid var(--lobby-border);border-radius:10px;box-shadow:0 3px #d9bf86;min-height:135px;padding:12px;gap:6px;background:var(--lobby-paper);color:var(--lobby-ink)}
+.mp-unified .mp-local-note{color:var(--lobby-ink);background:#f6e3b3;border-radius:7px;padding:9px;margin:12px 0 0}
+.mp-unified .qe-lobby-mods{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;margin-top:14px;border:1px solid var(--lobby-border);border-radius:9px;background:var(--lobby-paper);color:var(--lobby-ink);box-shadow:0 2px #d9bf86}
+.mp-unified .qe-lobby-mods>strong{flex-basis:100%;background:#ffda78;color:#30200e;border-radius:5px;padding:8px 10px;font-size:15px}
+.mp-unified .qe-lobby-mods>span{flex:1 1 130px;color:var(--lobby-ink);font-weight:700;padding:6px 8px;border:1px solid var(--lobby-border);border-radius:6px}
+.mp-unified .qe-lobby-mods>button{background:#ffefc8;color:#30200e;border:1px solid #b88731;min-height:36px;padding:7px 11px;font-size:13px;font-weight:750;box-shadow:0 2px #c9a96c;width:auto;flex:0 1 auto}
+.mp-unified .mp-lobby-actions .mp-start{background:linear-gradient(#259b59,#11743e);color:white;border-color:#164b2c;box-shadow:0 3px #164b2c}
+html[data-theme=dark] .mp-unified .mp-lobby-console{--lobby-paper:#252b45;--lobby-ink:#fff5e1;--lobby-border:#8876a8;background:#1b2038;border-color:#8274a9;box-shadow:0 4px #121529}
+html[data-theme=dark] .mp-unified .mp-lobby-top,html[data-theme=dark] .mp-unified .mp-local-note{background:#303653;color:#fff5e1;border-color:#8876a8}
+html[data-theme=dark] .mp-unified .mp-info-panel,html[data-theme=dark] .mp-unified .qe-lobby-mods{box-shadow:0 3px #13172b}
+html[data-theme=dark] .mp-unified .mp-lobby-console .mp-lit{background:linear-gradient(110deg,#3d326d,#293d65);color:#fff5e1;border-color:#9b87bd;box-shadow:0 3px #15192d}
+@media(max-width:550px){.mp-unified .mp-lobby-console{padding:9px}.mp-unified .mp-info-panel{min-height:120px}.mp-unified .mp-lobby-code span{max-height:58px}.mp-unified .qe-lobby-mods>button{flex:1 1 130px}}

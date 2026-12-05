@@ -1,0 +1,25 @@
+﻿Title,Priority,Coverage label,Workflow,Acceptance criteria,Status
+BR-01 Auth and access,Must,K1,W01,Authenticate users; protect routes and enforce RLS on every cloud table. Unauthenticated requests are rejected; users cannot access other users’ private data.,Proposed
+BR-02 Multimedia builder,Must,F1,W02,"Host creates, edits and publishes text, image or audio questions with answer keys. Only the owner edits drafts; published quiz versions are immutable for an active session.",Proposed
+BR-03 Camera and media,Must,K2 / F1,W02,"Capture or select media, compress where appropriate, upload and play it. Reject unsupported or oversized files; permit text-only questions.",Proposed
+BR-04 AI assistance,Must,K6,W02,"Generate draft questions server-side; validate structure and require host approval. On API failure or invalid output, offer manual creation; never publish automatically.",Proposed
+BR-05 Points and timers,Must,F3,W02,Host specifies maximum points and time limit for each question. Validate bounds; snapshot settings before play.,Proposed
+BR-06 Room code and QR,Must,F2,W03–W04,"Host opens a live room and displays a unique code and scannable session QR. Both methods resolve the same session, not a node; reject invalid or closed rooms.",Proposed
+BR-07 Location permission,Must,K3,W04,"Request location once when joining a new attempt. If denied or unavailable, fall back to reachable-node latency; do not track continuously.",Proposed
+BR-08 Proximity selection,Must,Edge extension,W04,Select the closest reachable eligible node with capacity and matching quiz version. Use distance when reliable; latency fallback; retry if no node is reachable.,Proposed
+BR-09 Session affinity and recovery,Must,Edge extension,W04–W06,Atomically bind an attempt to one node and reconnect to that node on interruption. Never switch on movement or latency changes; permanent failure marks interrupted attempt.,Proposed
+BR-10 Edge caching,Must,E3,W03,"Dispatch versioned question, media, answer and rule packages to eligible nodes. Require verified cache readiness before a room accepts joins on that node.",Proposed
+BR-11 Realtime room and question delivery,Must,K4,W05–W06,Host progression and question deadlines are distributed to participating nodes and clients. Only authorized control commands; do not start unprepared nodes.,Proposed
+BR-12 Trusted timestamp,Must,E1,W06,Edge function stamps receipt time and verifies question window. Do not trust client timestamps; reject late or wrong-question submissions.,Proposed
+BR-13 Timed edge scoring,Must,F3 / E1,W06,Edge function calculates correctness and speed using each question’s maximum points. Incorrect or late answers get zero; same scoring formula/version on all nodes.,Proposed
+BR-14 Rate limiting and deduplication,Must,E2,W04–W06,"Throttle join and answer requests and allow one accepted answer per attempt/question. Return 429 for excess traffic; repeat request returns prior receipt, not extra points.",Proposed
+BR-15 Live scores,Must,K4 / F3,W06–W07,Show local ranks and connected overall ranks after each scored round. Overall scores marked provisional while nodes have unsynced results.,Proposed
+BR-16 Durable storage and sync,Must,Edge extension,W06–W07,Persist accepted answers and scores locally; synchronize unique result batches to cloud. Keep pending batches until acknowledged; retry idempotently.,Proposed
+BR-17 Challenge submission,Must,F4,W08,Player disputes own answer or score with reason and related question. Accept only within host-defined review window; show status to submitter.,Proposed
+BR-18 Review and resolution,Must,F4,W09,"Host or delegated moderator reviews evidence, accepts or rejects with reason. Audit decisions; approved corrections update affected scores and rankings consistently.",Proposed
+BR-19 Event notifications,Must,K5,W03/W09,Send mobile push and web alerts for real events such as room invitation and challenge resolution. Respect permission denial; use in-app alert fallback.,Proposed
+BR-20 Analytics,Must,F5 / K9,W07–W09,"Provide at least four charts from actual data: difficulty, misses, class heatmap, latency. Restrict class reports to authorized roles; label missing or partial data.",Proposed
+BR-21 Moderator permissions,Must,F4 / K1,W03/W05/W09,"Host delegates session-specific monitoring, progression or review rights. Moderator has no access outside granted session and permissions.",Proposed
+BR-22 Quality evidence,Must,K7,W10,"Passing CI, 10+ tests and Lighthouse report. Record real test outcomes and fix failures before release.",Proposed
+BR-23 Operations,Must,K8,W10,"Error tracking, structured logs and uptime checks for services. Do not log secrets, answer keys or unnecessary location data.",Proposed
+BR-24 100-player comparison,Must,E4,W10,"Measure central versus distributed edge latency with 100 simulated players. Use comparable workload, report median/p95, errors and limitations honestly.",Proposed

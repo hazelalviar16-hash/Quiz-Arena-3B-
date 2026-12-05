@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-03T18:23:45.641Z",
+  "environment": {
+    "node": "v22.16.0",
+    "platform": "linux",
+    "logicalCPUs": 5
+  },
+  "scope": "Same-machine, loopback HTTP, one simultaneous answer per 100 virtual players; one worker vs three. Not a physical edge-versus-cloud benchmark.",
+  "baseline": {
+    "mode": "Single scoring worker",
+    "workers": 1,
+    "virtualPlayers": 100,
+    "distribution": {
+      "A": 100
+    },
+    "accepted": 100,
+    "failed": 0,
+    "synced": 100,
+    "answerRoundMs": 336.1,
+    "latencyMs": {
+      "mean": 211.37,
+      "p50": 235.5,
+      "p95": 275.91,
+      "p99": 291.34
+    },
+    "errors": []
+  },
+  "distributed": {
+    "mode": "Three distributed scoring workers",
+    "workers": 3,
+    "virtualPlayers": 100,
+    "distribution": {
+      "A": 34,
+      "B": 33,
+      "C": 33
+    },
+    "accepted": 100,
+    "failed": 0,
+    "synced": 100,
+    "answerRoundMs": 309.48,
+    "latencyMs": {
+      "mean": 122.3,
+      "p50": 104.34,
+      "p95": 220.37,
+      "p99": 281.29
+    },
+    "errors": []
+  }
+}

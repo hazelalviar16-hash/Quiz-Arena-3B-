@@ -1,0 +1,23 @@
+TAP version 13
+# PASS: host quiz packages cached on all three nodes
+# PASS: generated real QR SVG
+# PASS: original-node assignment remains locked; wrong node rejects token
+# PASS: five answer types, timed correctness/speed points, server timestamps, no duplicate points, lightweight cache polling
+# PASS: answer rate limiting
+# PASS: cached gameplay without coordinator; same-node restart recovery and durable synchronization
+# PASS: closed question rejects invalid/late answer and results preserved
+# Subtest: distributed room, all question types, affinity, timing, cache, recovery and sync
+ok 1 - distributed room, all question types, affinity, timing, cache, recovery and sync
+  ---
+  duration_ms: 11598.708734
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11742.13012

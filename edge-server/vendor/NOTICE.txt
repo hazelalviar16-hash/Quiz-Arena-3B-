@@ -1,0 +1,1 @@
+QRCode for JavaScript: Copyright (c) 2009 Kazuhiko Arase. MIT license notice is included in the vendored QRCode source files. Adapted for Node.js by the qrcode-terminal project (its Apache 2.0 LICENSE is included).

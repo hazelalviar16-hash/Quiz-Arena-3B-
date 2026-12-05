@@ -1,0 +1,40 @@
+/* Shared arcade navigation: explicit contrast on gold in both themes. */
+html body .shell button.qa-nav-icon,html body .shell .qa-arcade-rev button.qa-nav-icon{display:inline-grid!important;place-items:center;flex:0 0 42px;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:0!important;margin:0;align-self:center;justify-self:start;color:#201d19!important;background:#ffc83d!important;border:2px solid #201d19!important;border-radius:9px!important;box-shadow:2px 3px #201d19!important;cursor:pointer;line-height:1;transition:transform .12s,box-shadow .12s}
+html body [data-theme=dark] .shell button.qa-nav-icon,html[data-theme=dark] body .shell button.qa-nav-icon{border-color:#d49a28!important;box-shadow:2px 3px #090c18!important}
+html body .shell button.qa-nav-icon svg{display:block;width:22px;height:22px;color:#201d19;flex:none}
+html body .shell button.qa-nav-icon:hover{background:#ffe18a!important;transform:translateY(-1px)}
+html body .shell button.qa-nav-icon:active{transform:translateY(2px);box-shadow:0 1px #201d19!important}
+html body .shell button.qa-nav-icon:focus-visible{outline:3px solid #6588ee;outline-offset:3px}
+.la-banner.qa-nav-banner{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;justify-content:start;gap:14px}
+.la-banner.qa-nav-banner .qa-nav-icon{align-self:start}
+.la-banner.qa-nav-banner small{color:#594018!important;opacity:1}
+.la-banner.qa-nav-banner h2,.la-banner.qa-nav-banner p{color:#201d19!important}
+.la-aligned-study .la-session-head{grid-template-columns:42px minmax(0,1fr) minmax(210px,280px) 40px}
+@media(max-width:800px){.la-aligned-study .la-session-head{grid-template-columns:42px minmax(0,1fr) 40px}}
+@media(prefers-reduced-motion:reduce){html body .shell button.qa-nav-icon{transition:none}}
+
+/* Shared page-heading navigation. Gameplay and study-session controls remain local. */
+.shell main>header .qa-page-heading{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.shell main>header .qa-page-heading h1{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.qa-page-back-slot{display:flex;align-items:center;flex:none}
+.qa-page-back-slot:empty{display:none}
+html body .shell .qa-page-back-slot button.qa-nav-icon{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex-basis:40px}
+.la-banner.qa-nav-banner.qa-header-nav-banner{display:block;padding:20px 24px}
+.la-header-nav-banner h2{margin:5px 0 8px}
+.la-header-nav-banner p{margin:0;line-height:1.45}
+@media(max-width:600px){.shell main>header .qa-page-heading{gap:8px}.shell main>header .qa-page-heading h1{font-size:clamp(17px,4.5vw,24px)}.la-banner.qa-nav-banner.qa-header-nav-banner{padding:16px}}
+
+/* Outermost-left page navigation: keep the title and button on one row. */
+html body .shell main:not(.game-main)>header.qa-global-page-header{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important}
+html body .shell main>header.qa-global-page-header>.qa-page-heading{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;order:0!important}
+html body .shell .qa-global-page-header .qa-page-back-slot:not(:empty){display:flex!important;position:static!important;flex:0 0 42px!important;width:42px!important;margin:0!important;padding:0!important;align-items:center!important;order:-1!important}
+html body .shell .qa-global-page-header .qa-page-back-slot:empty{display:none!important}
+html body .shell .qa-global-page-header .qa-page-heading>h1{flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;align-self:center!important;text-align:left!important;line-height:1.2!important}
+html body .shell .qa-global-page-header .header-tools{flex:0 0 auto!important;order:1!important}
+html body .shell .qa-global-page-header .qa-page-back-slot button.qa-nav-icon{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;flex:0 0 42px!important}
+html body .shell .qa-p2-header,html body .shell .play-top{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;flex-wrap:nowrap!important}
+html body .shell .qa-p2-header>.qa-nav-icon,html body .shell .play-top>.qa-nav-icon,html body .shell .la-session-head>.qa-nav-icon{order:-1!important;margin:0!important;position:static!important;align-self:center!important;justify-self:start!important}
+html body .shell .qa-p2-heading,html body .shell .play-title{flex:1 1 auto!important;min-width:0!important}
+html body .shell .la-session-head{grid-template-columns:42px minmax(0,1fr) minmax(210px,280px) 40px;align-items:center}
+@media(max-width:800px){html body .shell .la-session-head{grid-template-columns:42px minmax(0,1fr) 40px}}
+@media(max-width:600px){html body .shell main>header.qa-global-page-header>.qa-page-heading{gap:8px!important}html body .shell main:not(.game-main)>header.qa-global-page-header{gap:8px!important}.qa-global-page-header .qa-page-heading>h1{overflow-wrap:anywhere}}
