@@ -1,27 +1,137 @@
 'use client';
+
+import {useEffect, useRef, useState} from 'react';
 import NavIconButton from './NavIconButton';
-import {useState,useEffect} from 'react';
 import {Photo} from './QuizMedia';
-import {types,kind,totalPoints,points} from './QuestionTypes';
+import {points, totalPoints} from './QuestionTypes';
 import './game-setup.css';
-export function GameSetup({quiz,moderators,setModerators,onBack,onCreate,backLabel}) {
- const [rules,setRules]=useState({mode:'casual',leaderboard:true,multiplier:false,survival:false,mystery:false});
- const [name,setName]=useState(''),[error,setError]=useState('');
- const questions=quiz.questions||[];
- const counts=Object.entries(types).map(([key,label])=>({key,label,count:questions.filter(q=>kind(q)===key).length})).filter(t=>t.count);
- const duration=questions.reduce((sum,q)=>sum+(Number(q[3]?.time)||20),0);
- function add(){const n=name.trim();if(!n||moderators.some(m=>m.name.toLowerCase()===n.toLowerCase())){setError('Enter a unique moderator name.');return;}setModerators(a=>[...a,{id:crypto.randomUUID(),name:n,pause:false,advance:false}]);setName('');setError('');}
- const icon=(key)=> <img className="gs-icon" src={'/assets/icons/'+key+'.png'} alt=""/>;
- const avatar=m=>'/assets/characters/previews/player-'+String(1+Array.from(m.id||m.name).reduce((a,c)=>a+c.charCodeAt(0),0)%12).padStart(2,'0')+'.png';
- return <section className="qe-editor qa-setup-v2 gs-control-center">
- <div className="gs-toolbar"><NavIconButton inHeader label={"Back to "+backLabel} onClick={onBack}/><span>Edge session</span></div>
- <div className="gs-banner"><div><h2>PREPARE YOUR GAME</h2><p>Review your quiz, check the rules, and manage session moderators.</p></div><img src="/assets/illustrations/arcade-machine.png" alt=""/><div className="gs-steps"><span>1 · Quiz</span><strong>2 · Setup</strong><span>3 · Lobby</span></div></div>
- <div className="gs-grid gs-center-grid"><div className="gs-left">
- <article className="gs-card gs-quiz-card"><h3>{icon('book')}Quiz Details</h3><div className="gs-details">{quiz.coverImage?<Photo id={quiz.coverImage} alt="Quiz cover"/>:<img className="gs-cover" src="/assets/illustrations/trophy.png" alt=""/>}<div className="gs-quiz-meta"><span className="gs-title-label">Quiz title</span><h4>{quiz.title}</h4><span className="gs-mode">{icon('multiplayer')} Multiplayer</span>{quiz.description&&<p className="gs-description">{quiz.description}</p>}</div></div><div className="gs-stat-grid">{[['book',questions.length,questions.length===1?'Question':'Questions'],['clock',`${Math.floor(duration/60)}:${String(duration%60).padStart(2,'0')}`,'Total time'],['trophy',totalPoints(quiz)+' '+(totalPoints(quiz)===1?'pt':'pts'),'Assigned points']].map(([i,v,l])=><div key={l}>{icon(i)}<div><b>{v}</b><small>{l}</small></div></div>)}</div><div className="gs-type-strip">{counts.map(t=><span key={t.key}>{t.label} · {t.count}</span>)}</div></article>
- <article className="gs-card"><h3>{icon('settings')}Game Rules</h3><div className="ea-mode-select"><button className={rules.mode==='casual'?'yellow':''} onClick={()=>setRules(r=>({...r,mode:'casual'}))}>Casual Quiz</button><button className={rules.mode==='official'?'yellow':''} onClick={()=>setRules(r=>({...r,mode:'official'}))}>Official Quiz</button></div>{rules.mode==='casual'?<div className="ea-rule-options">{[['leaderboard','Show leaderboard'],['multiplier','2× after three correct answers'],['survival','Three-life survival'],['mystery','Mystery cards (automatic)']].map(([k,l])=><label key={k}><input type="checkbox" checked={rules[k]} onChange={e=>setRules(r=>({...r,[k]:e.target.checked}))}/>{l}</label>)}</div>:<p>Private fixed grades · Host-controlled release · No arcade bonuses</p>}<div className="gs-rules">{[['trophy','Scoring method',rules.mode==='official'?'Fixed assigned points':'Correctness (70%) + speed (30%)'],['puzzle','Pointing system','Assigned points per question'],['arrow','Question order','Original order'],['chat','Answer feedback',rules.mode==='official'?'After grade release':'Correctness feedback after submission']].map(([i,l,v])=><div key={l}>{icon(i)}<div><b>{l}</b><span>{v}</span></div></div>)}</div><small>Individual question timers are retained. Only the host can assign roles or end the session.</small></article>
- </div><article className="gs-card gs-session-card"><h3>{icon('multiplayer')}Session Moderators <small>({moderators.length}) · Optional</small></h3><p className="gs-description">Assign co-hosts to monitor the session and optionally control the flow of questions.</p><label htmlFor="gs-name">Moderator display name</label><div className="gs-add"><input id="gs-name" placeholder="Enter moderator name" value={name} maxLength={40} onChange={e=>{setName(e.target.value);setError('')}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();add()}}}/><button type="button" className="yellow" onClick={add}>+ Add</button></div>{error&&<p className="gs-error" role="alert">{error}</p>}
- <div className="gs-roster">{moderators.length===0?<div className="gs-empty">{icon('multiplayer')}<b>No moderators assigned</b><small>You can create a lobby without adding anyone.</small></div>:moderators.map(m=><div className="gs-mod" key={m.id}><div className="gs-person"><img className="gs-avatar" src={avatar(m)} alt=""/><div><b>{m.name}</b><span className="gs-monitor">{icon('check')} Monitor session</span></div><button type="button" className="gs-remove" aria-label={'Remove '+m.name} title={'Remove '+m.name} onClick={()=>setModerators(a=>a.filter(x=>x.id!==m.id))}>{icon('close')}</button></div><div className="gs-perms">{['pause','advance'].map(k=><label key={k} className={m[k]?'gs-enabled':''}><input type="checkbox" checked={!!m[k]} onChange={e=>setModerators(a=>a.map(x=>x.id===m.id?{...x,[k]:e.target.checked}:x))}/>{icon(k==='pause'?'pause':'arrow')}{k==='pause'?'Pause / resume':'Advance questions'}</label>)}</div></div>)}</div>
- <div className="gs-local">{icon('lock')}<div><b>Local preview only</b><small>Live moderator access is not yet connected. These names are local previews only.</small></div></div></article></div>
- <div className="gs-footer"><span>Ready to host? Create your room when you’re done.</span><button type="button" className="green" onClick={()=>onCreate(rules)}>Create game lobby →</button></div></section>;
+
+const casualOptions = [
+  ['leaderboard', 'Leaderboard', 'Show player rankings.'],
+  ['multiplier', 'Streak multiplier', '2× after three correct answers.'],
+  ['survival', 'Survival', 'Give each player three lives.'],
+  ['mystery', 'Mystery Cards', 'Assign card effects during play.'],
+];
+
+export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setModerators, onBack, onCreate, backLabel}) {
+  const [casualRules, setCasualRules] = useState({leaderboard: true, multiplier: false, survival: false, mystery: false});
+  const moderatorDialog = useRef(null);
+  const official = quizType === 'official';
+  const duration = quiz.questions.reduce((sum, question) => sum + (Number(question[3]?.time) || 20), 0);
+  const minutes = Math.floor(duration / 60);
+  const seconds = String(duration % 60).padStart(2, '0');
+
+  return <section className="gs-setup" aria-label="Review quiz and game rules">
+    <NavIconButton inHeader label={'Back to ' + backLabel} onClick={onBack}/>
+
+    <div className="gs-summary">
+      <div className="gs-summary-title">
+        <span className="gs-mode">{official ? 'Official Quiz' : 'Casual Quiz'}</span>
+        <h2 title={quiz.title}>{quiz.title}</h2>
+      </div>
+      <dl className="gs-metrics">
+        <div><dt>Questions</dt><dd>{quiz.questions.length}</dd></div>
+        <div><dt>Total time</dt><dd>{minutes}:{seconds}</dd></div>
+        <div><dt>Points</dt><dd>{totalPoints(quiz)}</dd></div>
+      </dl>
+    </div>
+
+    <div className="gs-rules">
+      <div className="gs-rules-heading">
+        <div>
+          <h3>Quiz rules</h3>
+          <p>{official
+            ? 'Fixed points. The host releases grades privately.'
+            : 'Scores are based on correctness (70%) and speed (30%).'}</p>
+        </div>
+        <button type="button" className="gs-secondary"
+          onClick={() => onQuizTypeChange(official ? 'casual' : 'official')}>
+          Switch to {official ? 'Casual' : 'Official'}
+        </button>
+      </div>
+      {!official && <div role="group" aria-label="Casual features" className="gs-options">
+        {casualOptions.map(([key, label, hint]) => (
+          <label className="gs-option" key={key}>
+            <input type="checkbox" checked={casualRules[key]}
+              onChange={event => {
+                const checked = event.target.checked;
+                setCasualRules(current => ({...current, [key]: checked}));
+              }}/>
+            <span><strong>{label}</strong><small>{hint}</small></span>
+          </label>
+        ))}
+      </div>}
+    </div>
+
+    <div className="gs-footer">
+      <button type="button" className="gs-secondary" aria-haspopup="dialog"
+        onClick={() => moderatorDialog.current.showModal()}>
+        Moderator preview{moderators.length > 0 && ' (' + moderators.length + ')'}
+      </button>
+      <button type="button" className="green gs-create"
+        onClick={() => onCreate(official ? {mode: quizType} : {...casualRules, mode: quizType})}>
+        Create game lobby <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <ModeratorDialog dialog={moderatorDialog} moderators={moderators} setModerators={setModerators}/>
+  </section>;
+}
+
+function ModeratorDialog({dialog, moderators, setModerators}) {
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+
+  function addModerator(event) {
+    event.preventDefault();
+    const displayName = name.trim();
+    if (!displayName || moderators.some(moderator => moderator.name.toLowerCase() === displayName.toLowerCase())) {
+      setError('Enter a unique moderator name.');
+      return;
+    }
+    setModerators(current => [...current, {id: crypto.randomUUID(), name: displayName, pause: false, advance: false}]);
+    setName('');
+    setError('');
+  }
+
+  return <dialog ref={dialog} className="gs-dialog" aria-labelledby="gs-moderators-title">
+    <div className="gs-dialog-heading">
+      <h3 id="gs-moderators-title">Moderator preview</h3>
+      <button type="button" className="gs-secondary" onClick={() => dialog.current.close()}>Close</button>
+    </div>
+    <p>Preview who could monitor a session. Live moderator access is currently unavailable.</p>
+    <form onSubmit={addModerator} className="gs-moderator-form">
+      <label htmlFor="gs-moderator-name">Moderator name</label>
+      <div>
+        <input id="gs-moderator-name" value={name} maxLength={40}
+          onChange={event => {setName(event.target.value); setError('');}}/>
+        <button type="submit" className="yellow">Add</button>
+      </div>
+      {error && <p className="gs-error" role="alert">{error}</p>}
+    </form>
+    {moderators.length === 0 ? <p>No moderators added.</p> :
+      <ul className="gs-roster">
+        {moderators.map(moderator => (
+          <li key={moderator.id}>
+            <div>
+              <strong>{moderator.name}</strong>
+              <button type="button" className="gs-secondary" aria-label={'Remove ' + moderator.name}
+                onClick={() => setModerators(current => current.filter(entry => entry.id !== moderator.id))}>Remove</button>
+            </div>
+            <div className="gs-permissions" role="group" aria-label={'Permissions for ' + moderator.name}>
+              {[['pause', 'Pause / resume'], ['advance', 'Advance questions']].map(([key, label]) => (
+                <label key={key}>
+                  <input type="checkbox" checked={moderator[key]} onChange={event => {
+                    const checked = event.target.checked;
+                    setModerators(current => current.map(entry => entry.id === moderator.id ? {...entry, [key]: checked} : entry));
+                  }}/>
+                  {label}
+                </label>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>}
+  </dialog>;
 }
 export function ModeratorPreview({room,onBack}){const [role,setRole]=useState(''),[index,setIndex]=useState(0),[paused,setPaused]=useState(false),[seconds,setSeconds]=useState(room.quiz.questions[0][3]?.time||20);const q=room.quiz.questions[index],moderator=room.moderators?.find(m=>m.id===role);useEffect(()=>{if(paused||seconds===0)return;const t=setTimeout(()=>setSeconds(s=>Math.max(0,s-1)),1000);return()=>clearTimeout(t)},[paused,seconds]);return <section className="qe-editor qe-control-screen"><div className="qe-toolbar"><NavIconButton inHeader label="Back to lobby" onClick={onBack}/></div><div className="qe-banner"><h2>SESSION CONTROL PREVIEW</h2><p>Local simulation · No connected remote players</p></div><div className="qe-setup"><article className="qe-panel"><h3>SESSION ROLES</h3><p>Room code: {room.code}</p><label>Preview as<select value={role} onChange={e=>setRole(e.target.value)}><option value="">Host</option>{room.moderators?.map(m=><option key={m.id} value={m.id}>{m.name} (Moderator)</option>)}</select></label><p>Connected devices: 1</p><p>Assigned moderators: {room.moderators?.length||0}</p><p>Remote progress unavailable in local mode.</p></article><article className="qe-panel"><h3>QUESTION {index+1} OF {room.quiz.questions.length} · {seconds}s · {points(q)} pts</h3><h2>{q[0]}</h2><Photo id={q[3]?.image}/><div className="qe-options">{q[1].map((a,j)=><div className="qe-option" key={j}>{a}<Photo id={q[3]?.options?.[j]}/></div>)}</div><div className="qe-toolbar"><button disabled={!!moderator&&!moderator.pause} onClick={()=>setPaused(v=>!v)}>{paused?'Resume':'Pause'}</button><button disabled={index+1===room.quiz.questions.length||!!moderator&&!moderator.advance} onClick={()=>{setIndex(i=>i+1);setSeconds(room.quiz.questions[index+1][3]?.time||20)}}>Next question</button></div></article></div></section>}

@@ -1,5 +1,11 @@
 # Quiz Arena web design
 
+## Hosting a quiz
+
+Host Game opens with a choice between Casual and Official using the existing arcade cards. The selection carries through quiz preparation and can be revised in Game Setup. Hosting directly from the Library opens the same picker for the selected quiz.
+
+Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup shows the quiz summary, scoring and rule choices, and the lobby action in one compact view. Keep the optional moderator preview in a dialog so it stays available without expanding the setup page.
+
 ## Quiz editor
 
 The Multiplayer and Solo editors use a three-pane desktop workspace. The Quiz pane lists question thumbnails and completion status. The center pane holds the active question, media, and answers. The right pane holds question type, time, points, and question actions. On narrower screens the properties follow the editor and can be reached from the Properties button. On phones the Quiz pane uses a question selector.

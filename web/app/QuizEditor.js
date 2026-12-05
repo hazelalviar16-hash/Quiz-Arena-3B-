@@ -73,7 +73,7 @@ function NumberSetting({label, value, unit, presets, min, max, fallback, onChang
 
 const answerText = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
-export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSave, libraryEdit, backLabel, onPractice, solo = false, dark = false}) {
+export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSave, libraryEdit, backLabel, onPractice, hostProgress, solo = false, dark = false}) {
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState(null);
@@ -216,6 +216,7 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
             {libraryEdit || solo ? 'Save to library' : <>Continue to setup <EditorIcon name="arrow"/></>}
           </button>
         </div>
+        {hostProgress&&<div className="qe-host-progress">{hostProgress}</div>}
       </header>
 
       <div className="qe-workspace-body">
