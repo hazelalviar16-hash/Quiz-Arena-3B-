@@ -1,33 +1,450 @@
 'use client';
+
+import {useEffect, useRef, useState} from 'react';
 import NavIconButton from './NavIconButton';
-import {useState} from 'react';
-import {Photo,Upload} from './QuizMedia';
-import {QuizAudio,AudioUpload} from './QuizAudio';
-import {types,kind,keys,valid,changeType,solution,points,totalPoints} from './QuestionTypes';
-import glyphs from './glyphs';
-function PixelTitle(){let x=0;const pixels=[];for(const c of 'BUILD YOUR QUIZ'){const rows=glyphs[c]?.split('/');if(!rows){x+=4;continue}rows.forEach((r,y)=>[...r].forEach((v,i)=>{if(v==='1')pixels.push(<rect key={`${x+i}-${y}`} x={x+i} y={y} width='1' height='1'/>)}));x+=rows[0].length+1}return <svg className='qe-pixel-title' viewBox={`0 0 ${x} 7`} role='img' aria-label='Build your quiz' fill='currentColor' shapeRendering='crispEdges'>{pixels}</svg>}
-const duplicates=(answers,j)=>!!answers[j].trim()&&answers.some((a,k)=>k!==j&&a.trim().toLowerCase()===answers[j].trim().toLowerCase());
-const complete=valid;
-export default function QuizEditor({draft,setDraft,editQ,blank,onBack,onSave,libraryEdit,backLabel,onPractice,solo=false}){
- const [selected,setSelected]=useState(0),[preview,setPreview]=useState(false),[error,setError]=useState('');
- const i=Math.min(selected,draft.questions.length-1),q=draft.questions[i],meta=q[3]||{},done=draft.questions.filter(complete).length;
- function select(j){setSelected(j);setPreview(false);setError('')}
- function patch(values){editQ(i,a=>[a[0],a[1],a[2],{...a[3],...values}])}
- function next(action=onSave){if(!draft.title.trim()){setError('Enter a quiz title first.');return}const invalid=draft.questions.findIndex(x=>!complete(x));if(invalid!==-1){select(invalid);setError(`Question ${invalid+1} needs attention. Check the question text, distinct answers and correct-answer selection.`);return}action()}
- return <section className="qe-editor qe-organized qe-fullwidth qe-builder">
- <div className="qe-toolbar qe-top"><NavIconButton inHeader label={"Back to "+(backLabel||(libraryEdit?'Library':'Host Game'))} onClick={onBack}/><span>Draft autosaves on this device</span><button onClick={()=>setPreview(v=>!v)}>{preview?'Return to editor':'Preview question'}</button></div>
- <div className="qe-banner qe-compact-banner"><div><h2><PixelTitle/></h2><p>Create questions, choose correct answers and set time limits and points.</p></div><img className="qe-banner-machine" src="/assets/illustrations/arcade-machine.png" alt=""/><strong>{done}/{draft.questions.length} complete · {totalPoints(draft)} pts</strong></div>
- <div className="qe-title"><label className="qe-title-field"><span>Quiz title</span><input placeholder="e.g. Computer Fundamentals" value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))}/></label><Upload compact id={draft.coverImage} label="Add cover (optional)" onChange={coverImage=>setDraft(d=>({...d,coverImage}))}/></div>
- {solo&&<div className="qa-solo-tools card qa-solo-grid"><label>Subject<input value={draft.subject||''} maxLength={100} placeholder="General" onChange={e=>setDraft(d=>({...d,subject:e.target.value}))}/></label><label>Folder<input value={draft.folder||''} maxLength={100} placeholder="Optional folder" onChange={e=>setDraft(d=>({...d,folder:e.target.value}))}/></label></div>}
- <div className="qe-grid"><nav className="qe-panel qe-list" aria-label="Question navigator"><div className="qe-nav-top"><h3>Questions ({draft.questions.length})</h3></div><div className="qe-nav-row"><div className="qe-question-items">{draft.questions.map((x,j)=><button type="button" key={j} title={x[0]||'Untitled question'} aria-label={`Question ${j+1}, ${complete(x)?'complete':'incomplete'}`} aria-current={j===i?'step':undefined} className={j===i?'yellow':''} onClick={()=>select(j)}><b>Q{j+1}</b><small>{points(x)} pts</small><strong className={complete(x)?'qe-done':''} aria-hidden="true">{complete(x)?'✓':'○'}</strong></button>)}</div><button type="button" className="qe-add-question" onClick={()=>{setDraft(d=>({...d,questions:[...d.questions,blank()]}));select(draft.questions.length)}}>+ Add question</button></div></nav>
- <article className="qe-panel qe-work"><div className="qe-toolbar qe-question-bar"><h3>Question {i+1} of {draft.questions.length}</h3><button type="button" aria-label="Previous question" disabled={i===0} onClick={()=>select(i-1)}>←</button><button type="button" aria-label="Next question" disabled={i===draft.questions.length-1} onClick={()=>select(i+1)}>→</button><button disabled={draft.questions.length===1} onClick={()=>{setDraft(d=>({...d,questions:d.questions.filter((_,j)=>j!==i)}));select(Math.max(0,i-1))}}>Remove</button><button type="button" className="qe-duplicate-btn" aria-label="Duplicate question" title="Duplicate question" onClick={()=>{setDraft(d=>({...d,questions:[...d.questions.slice(0,i+1),JSON.parse(JSON.stringify(d.questions[i])),...d.questions.slice(i+1)]}));select(i+1)}}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg> Duplicate</button></div>
- {preview?<><h2>{q[0]||'Untitled question'}</h2><Photo id={meta.image}/><QuizAudio id={meta.audio}/><div className="qe-options">{q[1].map((a,j)=><div key={j} className={'qe-option qe-option-'+j}><b>{String.fromCharCode(65+j)} · {a||'Empty answer'}</b><Photo id={meta.options?.[j]}/></div>)}</div></>:<>
- <div className="qe-builder-layout"><div className="qe-builder-canvas">
- <div className="qe-prompt-row qe-prompt-wide"><label>Question text<textarea placeholder="Type your question here..." value={q[0]} onChange={e=>editQ(i,a=>[e.target.value,...a.slice(1)])}/></label></div>
- {solo&&<details className="qa-solo-tools qa-solo-extra"><summary>Learning settings</summary><div className="qa-solo-grid"><label>Difficulty<select value={meta.difficulty||'medium'} onChange={e=>patch({difficulty:e.target.value})}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label><label>Keywords (comma separated)<input value={meta.keywords||''} maxLength={500} onChange={e=>patch({keywords:e.target.value})}/></label></div><label>Hint<input value={meta.hint||''} maxLength={500} onChange={e=>patch({hint:e.target.value})}/></label><label>Answer explanation<textarea value={meta.explanation||''} maxLength={3000} onChange={e=>patch({explanation:e.target.value})}/></label></details>}
- <div className="qe-image-section qe-inline-image"><span>Question image <small>(optional)</small></span><Upload key={'q-'+i} compact label="Add image" id={meta.image} onChange={image=>patch({image})}/></div><AudioUpload key={'audio-'+i} id={meta.audio} onChange={audio=>patch({audio})}/>
- <div className="qe-answer-heading"><h4>Answer choices</h4><small>{kind(q)==='ms'?'Select two or more correct answers.':kind(q)==='id'?'Enter accepted answers.':kind(q)==='seq'?'Enter items in the correct order.':'Select one correct answer.'}</small></div>
- <div className="qe-options">{q[1].map((a,j)=><div className={'qe-option qe-option-'+j+(keys(q).includes(j)?' qe-selected':'')+(duplicates(q[1],j)?' qe-duplicate':'')} key={j}><label className="qe-answer-input"><b>{String.fromCharCode(65+j)}</b><input readOnly={kind(q)==='tf'} aria-invalid={duplicates(q[1],j)} aria-label={'Answer '+String.fromCharCode(65+j)} placeholder={'Enter answer '+String.fromCharCode(65+j)} value={a} onChange={e=>editQ(i,x=>[x[0],x[1].map((v,k)=>k===j?e.target.value:v),...x.slice(2)])}/></label>{duplicates(q[1],j)&&<small className="qe-duplicate-note">Use a different answer.</small>}<div className="qe-answer-tools">{!['id','seq'].includes(kind(q))&&<label className="qe-correct"><input type={kind(q)==='ms'?'checkbox':'radio'} name="qe-correct" checked={keys(q).includes(j)} onChange={()=>editQ(i,x=>[x[0],x[1],kind(x)==='ms'?(keys(x).includes(j)?keys(x).filter(k=>k!==j):[...keys(x),j]):j,...x.slice(3)])}/>{keys(q).includes(j)?'Correct answer':'Mark correct'}</label>}{kind(q)==='id'&&q[1].length>1&&<button onClick={()=>editQ(i,x=>[x[0],x[1].filter((_,k)=>k!==j),x[2],{...x[3],options:{}}])}>Remove alternative</button>}{kind(q)!=='id'&&<Upload key={i+'-'+j} compact id={meta.options?.[j]} onChange={id=>editQ(i,x=>[x[0],x[1],x[2],{...x[3],options:{...x[3]?.options,[j]:id}}])}/>}</div></div>)}{kind(q)==='id'&&<button onClick={()=>editQ(i,x=>[x[0],[...x[1],''],...x.slice(2)])}>+ Accepted answer</button>}</div></div><aside className="qe-builder-settings" aria-label="Question settings"><h4><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h16M4 17h16"/><rect x="7" y="4" width="4" height="6" rx="1" fill="currentColor"/><rect x="14" y="14" width="4" height="6" rx="1" fill="currentColor"/></svg> Question settings</h4><div className="qe-setting-info"><b>Question type</b><select aria-label="Question type" value={kind(q)} onChange={e=>{const t=e.target.value;if(q[1].some(a=>a.trim())&&!window.confirm('Change question type? Existing answer choices and answer images will be cleared.'))return;editQ(i,x=>changeType(x,t))}}>{Object.entries(types).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><small>{kind(q)==='ms'?'Multiple correct answers':kind(q)==='id'?'Typed answer, case insensitive':kind(q)==='seq'?'Arrange in order':'One correct answer'}</small></div><div className="qe-timer-panel"><div className="qe-timer-label"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M8 2h8M12 2v4M19 5l2 2M12 9v5l3 2"/><circle cx="12" cy="14" r="8"/></svg><div><b>Time limit</b><small>Per question</small></div></div><div className="qe-time-display" aria-live="polite">{meta.time||20}<small>seconds</small></div><div className="qe-timer-presets" role="group" aria-label="Time limit presets">{[10,20,30,60,90,120].map(t=><button key={t} type="button" aria-pressed={(meta.time||20)===t} onClick={()=>patch({time:t})}>{t}s</button>)}</div><label className="qe-timer-custom"><span>Custom (5–120s)</span><input key={i+'-'+(meta.time||20)} type="number" min="5" max="120" defaultValue={meta.time||20} onBlur={e=>{const t=Math.max(5,Math.min(120,Math.round(Number(e.target.value)||20)));e.target.value=t;patch({time:t})}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/></label></div><div className="qe-timer-panel qe-points-panel"><div className="qe-timer-label"><img src="/assets/icons/trophy.png" alt=""/><div><b>Question points</b><small>Maximum for this question</small></div></div><div className="qe-time-display">{points(q)}<small>pts</small></div><div className="qe-timer-presets">{[0,1,2,5,10,20].map(n=><button type="button" key={n} aria-pressed={points(q)===n} onClick={()=>patch({points:n})}>{n}</button>)}</div><label className="qe-timer-custom"><span>Custom points</span><input type="number" min="0" max="10000" key={i+'-points-'+points(q)} defaultValue={points(q)} onBlur={e=>{const v=Math.max(0,Math.min(10000,Math.round(Number(e.target.value)||0)));e.target.value=v;patch({points:v})}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/></label><button type="button" onClick={()=>{if(confirm('Apply these points to all questions?'))setDraft(d=>({...d,questions:d.questions.map(x=>[x[0],x[1],x[2],{...x[3],points:points(q)}])}))}}>Apply to all questions</button></div></aside></div></>}
- {error&&(!draft.title.trim()||done!==draft.questions.length)&&<div className="qe-error" role="alert">{error}</div>}
- <div className="qe-toolbar qe-actions"><div className="qe-builder-navigation"><button type="button" disabled={i===0} onClick={()=>select(i-1)}>← Previous</button><small>{i+1} of {draft.questions.length}</small><button type="button" disabled={i===draft.questions.length-1} onClick={()=>select(i+1)}>Next →</button></div>{onPractice&&<button className="yellow" onClick={()=>next(onPractice)}>Save &amp; practice</button>}<button className="green" onClick={()=>next()}>{libraryEdit?'Save to library':'Continue to setup →'}</button></div></article></div></section>
+import {Photo, Upload} from './QuizMedia';
+import {QuizAudio, AudioUpload} from './QuizAudio';
+import {types, kind, keys, valid, changeType, points} from './QuestionTypes';
+
+const timePresets = [10, 20, 30, 60, 90, 120];
+const pointPresets = [0, 1, 2, 5, 10, 20];
+const instructions = {
+  mc: 'Select one correct answer.',
+  ms: 'Select two or more correct answers.',
+  tf: 'Select the correct answer.',
+  id: 'Players can enter any of these answers. Capitalization is ignored.',
+  seq: 'Enter items in the correct order.',
+};
+
+function EditorIcon({name}) {
+  const paths = {
+    check: 'M4 8l3 3 5-6',
+    chevron: 'm4 6 4 4 4-4',
+    pencil: 'm10 3 3 3M3 10l7-7a2.1 2.1 0 0 1 3 3l-7 7-4 1z',
+    arrow: 'M3 8h10M9 4l4 4-4 4',
+    image: 'M2 3h12v10H2zM2 11l4-4 3 3 2-2 3 3M10.5 5.5h.01',
+  };
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name]}/>
+    </svg>
+  );
+}
+
+function AnswerLogo({index}) {
+  return <span className="qe-answer-logo" data-tile={index} aria-hidden="true"/>;
+}
+
+function NumberSetting({label, value, unit, presets, min, max, fallback, onChange}) {
+  return (
+    <details className="qe-popover" name="qe-popover">
+      <summary className="qe-control" aria-label={label + ', ' + value + ' ' + unit}>
+        {value} {unit}<EditorIcon name="chevron"/>
+      </summary>
+      <div className="qe-popover-panel">
+        <div className="qe-presets" role="group" aria-label={label + ' presets'}>
+          {presets.map(preset => (
+            <button type="button" key={preset} aria-pressed={value === preset} onClick={() => onChange(preset)}>
+              {preset}{unit === 'seconds' ? 's' : ''}
+            </button>
+          ))}
+        </div>
+        <label className="qe-custom-value">
+          <span>Custom ({min}–{max})</span>
+          <input type="number" aria-label={'Custom ' + label.toLowerCase()} min={min} max={max} key={value}
+            defaultValue={value} onBlur={event => {
+              const input = event.currentTarget;
+              const num = input.value === '' ? fallback : input.valueAsNumber;
+              const next = Number.isFinite(num) ? Math.min(max, Math.max(min, Math.round(num))) : fallback;
+              input.value = next;
+              if (next !== value) onChange(next);
+            }} onKeyDown={event => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}/>
+        </label>
+      </div>
+    </details>
+  );
+}
+
+const answerText = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+
+export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSave, libraryEdit, backLabel, onPractice, solo = false, dark = false}) {
+  const [selected, setSelected] = useState(0);
+  const [preview, setPreview] = useState(false);
+  const [error, setError] = useState(null);
+  const editor = useRef(null);
+  const titleMenu = useRef(null);
+  const titleInput = useRef(null);
+  const questionList = useRef(null);
+  const propertiesHeading = useRef(null);
+  const duplicateAction = useRef(null);
+  const {questions} = draft;
+  const index = Math.min(selected, questions.length - 1);
+  const question = questions[index];
+  const meta = question[3] || {};
+  const type = kind(question);
+  const correctKeys = keys(question);
+  const hasChoice = !['id', 'seq'].includes(type);
+  const time = meta.time || 20;
+  const score = points(question);
+
+  useEffect(() => {
+    const list = questionList.current;
+    const active = list?.querySelector('[aria-current="step"]');
+    if (!active || !list.clientHeight) return;
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [index, questions.length]);
+
+  useEffect(() => {
+    function dismiss(event) {
+      const openMenu = editor.current?.querySelector('.qe-popover[open]');
+      if (!openMenu) return;
+      if (event.type === 'click' && !openMenu.contains(event.target)) openMenu.open = false;
+      if (event.type === 'keydown' && event.key === 'Escape') {
+        openMenu.open = false;
+        openMenu.querySelector('summary').focus();
+        event.preventDefault();
+      }
+    }
+    document.addEventListener('click', dismiss, true);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('click', dismiss, true);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
+
+  function select(nextIndex) {
+    setSelected(nextIndex);
+    setPreview(false);
+    setError(null);
+  }
+
+  function patch(values) {
+    editQ(index, current => [current[0], current[1], current[2], {...current[3], ...values}]);
+  }
+
+  function finish(action) {
+    if (!draft.title.trim()) {
+      setError({field: 'title', message: 'Enter a quiz title first.'});
+      titleMenu.current.open = true;
+      titleInput.current.focus();
+      return;
+    }
+    const invalid = questions.findIndex(item => !valid(item));
+    if (invalid !== -1) {
+      select(invalid);
+      setError({field: 'question', message: 'Complete the question text and answers, then check the correct answer selection.'});
+      return;
+    }
+    action();
+  }
+
+  function addQuestion() {
+    setDraft(current => ({...current, questions: [...current.questions, blank()]}));
+    select(questions.length);
+  }
+
+  function editQuestionList(duplicate) {
+    if (!duplicate && questions.length === 2) duplicateAction.current.focus();
+    setDraft(current => {
+      const updated = [...current.questions];
+      if (duplicate) updated.splice(index + 1, 0, structuredClone(updated[index]));
+      else updated.splice(index, 1);
+      return {...current, questions: updated};
+    });
+    select(duplicate ? index + 1 : Math.max(0, index - 1));
+  }
+
+  return (
+    <section className="qe-workspace" aria-label="Quiz editor" ref={editor}>
+      <header className="qe-header">
+        <div className="qe-identity">
+          <NavIconButton label={'Back to ' + (backLabel || (libraryEdit ? 'Library' : 'Host Game'))} onClick={onBack}/>
+          <img className="qe-logo" src={'/assets/brand/' + (dark ? 'logo-dark' : 'logo') + '.png'} alt="Quiz Arena"/>
+          <details className="qe-popover qe-title-menu" name="qe-popover" ref={titleMenu}>
+            <summary className="qe-title-trigger" aria-label="Edit quiz details">
+              <span>{draft.title.trim() || 'Untitled quiz'}</span><EditorIcon name="pencil"/>
+            </summary>
+            <div className="qe-popover-panel qe-quiz-details">
+              <label className="qe-field">
+                Quiz title
+                <input ref={titleInput} value={draft.title} placeholder="e.g. Computer Fundamentals"
+                  aria-invalid={error?.field === 'title'} aria-describedby={error?.field === 'title' ? 'qe-title-error' : undefined}
+                  onChange={event => {
+                    const title = event.currentTarget.value;
+                    if (title.trim() && error?.field === 'title') setError(null);
+                    setDraft(current => ({...current, title}));
+                  }}/>
+              </label>
+              {error?.field === 'title' && <p className="qe-error-message" id="qe-title-error" role="alert">{error.message}</p>}
+              <div className="qe-field">
+                <span>Quiz cover <small>(optional)</small></span>
+                <Upload compact id={draft.coverImage} label="Add cover"
+                  onChange={coverImage => setDraft(current => ({...current, coverImage}))}/>
+              </div>
+              {solo && ['subject', 'folder'].map(field => (
+                <label className="qe-field" key={field}>
+                  {field === 'subject' ? 'Subject' : 'Folder'}
+                  <input value={draft[field] || ''} maxLength={100} onChange={event => {
+                    const value = event.currentTarget.value;
+                    setDraft(current => ({...current, [field]: value}));
+                  }}/>
+                </label>
+              ))}
+              <button type="button" className="qe-button" onClick={() => {
+                titleMenu.current.open = false;
+                titleMenu.current.querySelector('summary').focus();
+              }}>Done</button>
+            </div>
+          </details>
+        </div>
+        <p className="qe-autosave"><EditorIcon name="check"/> Draft autosaves on this device</p>
+        <div className="qe-header-actions">
+          {onPractice && <button type="button" className="qe-button qe-practice" onClick={() => finish(onPractice)}>Save &amp; practice</button>}
+          <button type="button" className="qe-button" aria-pressed={preview}
+            onClick={() => setPreview(value => !value)}>{preview ? 'Return to editor' : 'Preview'}</button>
+          <button type="button" className="qe-button qe-primary" onClick={() => finish(onSave)}>
+            {libraryEdit || solo ? 'Save to library' : <>Continue to setup <EditorIcon name="arrow"/></>}
+          </button>
+        </div>
+      </header>
+
+      <div className="qe-workspace-body">
+        <nav className="qe-navigator" aria-label="Quiz questions">
+          <div className="qe-navigator-heading">
+            <h2>Quiz</h2>
+            <span>{questions.length} {questions.length === 1 ? 'question' : 'questions'}</span>
+          </div>
+          <div className="qe-question-list" ref={questionList}>
+            {questions.map((item, itemIndex) => {
+              const title = item[0].trim() || 'Untitled question';
+              const complete = valid(item);
+              return (
+                <button type="button" key={itemIndex} className="qe-question-link" title={title}
+                  aria-label={`Question ${itemIndex + 1}: ${title}, ${complete ? 'complete' : 'incomplete'}`}
+                  aria-current={itemIndex === index ? 'step' : undefined} onClick={() => select(itemIndex)}>
+                  <span className="qe-question-number">{String(itemIndex + 1).padStart(2, '0')}</span>
+                  <span className="qe-question-name">{title}</span>
+                  {complete && <span className="qe-check"><EditorIcon name="check"/></span>}
+                  <span className="qe-question-sketch" aria-hidden="true" data-linear={['id', 'seq'].includes(kind(item))}>
+                    {item[1].slice(0, 4).map((_, slot) => <span key={slot}/>)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <select className="qe-question-picker qe-select" aria-label="Select question" value={index}
+            onChange={event => select(Number(event.currentTarget.value))}>
+            {questions.map((item, itemIndex) => (
+              <option key={itemIndex} value={itemIndex}>
+                {itemIndex + 1}. {(item[0].trim() || 'Untitled question').slice(0, 55)}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="qe-button qe-add" onClick={addQuestion}>+ Add question</button>
+        </nav>
+
+        <article className="qe-canvas" aria-labelledby="qe-question-heading">
+          <div className="qe-canvas-heading">
+            <div>
+              <p className="qe-position">Question {index + 1} of {questions.length}</p>
+              <h1 id="qe-question-heading">{preview ? 'Question preview' : 'Edit question'}</h1>
+            </div>
+            <button type="button" className="qe-button qe-properties-jump" onClick={() => propertiesHeading.current.focus()}>
+              Properties
+            </button>
+          </div>
+
+          {error?.field === 'question' && !valid(question) && <p className="qe-error-message" role="alert">{error.message}</p>}
+          {preview ? (
+            <div className="qe-preview">
+              <h2>{question[0] || 'Untitled question'}</h2>
+              <Photo id={meta.image}/>
+              <QuizAudio id={meta.audio}/>
+              <ol className="qe-answer-list" data-grid={hasChoice}>
+                {question[1].map((answer, answerIndex) => (
+                  <li key={answerIndex}>
+                    {hasChoice && <AnswerLogo index={answerIndex}/>}
+                    <div>{answer || 'Empty answer'}<Photo id={meta.options?.[answerIndex]}/></div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <div className="qe-question-form" key={`${index}:${questions.length}:${type}`}>
+              <div className="qe-prompt">
+                <label className="qe-field">
+                  Question text
+                  <textarea rows={2} value={question[0]} placeholder="Type your question here…"
+                    onChange={event => {
+                      const value = event.currentTarget.value;
+                      editQ(index, current => [value, ...current.slice(1)]);
+                    }}/>
+                </label>
+                <details className="qe-disclosure qe-media">
+                  <summary>
+                    <EditorIcon name="image"/>
+                    <span>{meta.image || meta.audio ? 'Question media' : 'Add image or audio'}</span>
+                  </summary>
+                  <div className="qe-media-controls">
+                    <div className="qe-field">
+                      <span>Question image <small>(optional)</small></span>
+                      <Upload compact id={meta.image} label="Add image" onChange={image => patch({image})}/>
+                    </div>
+                    <AudioUpload id={meta.audio} onChange={audio => patch({audio})}/>
+                  </div>
+                </details>
+              </div>
+
+              <div className="qe-answers" role="group" aria-labelledby="qe-answers-heading" aria-describedby="qe-answer-instructions">
+                <h2 id="qe-answers-heading">{type === 'id' ? 'Accepted answers' : type === 'seq' ? 'Answer order' : 'Answers'}</h2>
+                <p id="qe-answer-instructions">{instructions[type]}</p>
+                <div className="qe-answer-list" data-grid={hasChoice}>
+                  {question[1].map((answer, answerIndex) => {
+                    const number = answerIndex + 1;
+                    const label = `${type === 'id' ? 'Accepted answer' : type === 'seq' ? 'Item' : 'Answer'} ${number}`;
+                    const normalized = answerText(answer);
+                    const filled = Boolean(normalized);
+                    const correct = hasChoice && filled && correctKeys.includes(answerIndex);
+                    const duplicate = filled && question[1].some((other, otherIndex) => otherIndex !== answerIndex && answerText(other) === normalized);
+                    const errorId = `qe-answer-error-${answerIndex}`;
+                    const answerField = {
+                      value: answer,
+                      placeholder: hasChoice ? `Add answer ${number}` : label,
+                      'aria-label': label,
+                      'aria-invalid': duplicate,
+                      'aria-describedby': duplicate ? errorId : undefined,
+                      onChange(event) {
+                        const value = event.currentTarget.value.replace(/\r?\n/g, ' ');
+                        editQ(index, current => [
+                          current[0], current[1].map((item, itemIndex) => itemIndex === answerIndex ? value : item), ...current.slice(2),
+                        ]);
+                      },
+                    };
+                    return (
+                      <div key={answerIndex} className="qe-answer" data-tile={hasChoice ? answerIndex : undefined}
+                        data-filled={filled}>
+                        <label className="qe-answer-field">
+                          {hasChoice
+                            ? <AnswerLogo index={answerIndex}/>
+                            : <span className="qe-answer-order" aria-hidden="true">{number}</span>}
+                          {type === 'mc' || type === 'ms'
+                            ? <textarea rows={2} {...answerField}/>
+                            : <input readOnly={type === 'tf'} {...answerField}/>}
+                        </label>
+                        {hasChoice && (
+                          <label className="qe-correct-choice">
+                            <input type={type === 'ms' ? 'checkbox' : 'radio'} name="qe-correct" checked={correct} disabled={!filled}
+                              aria-label={`${label} is correct`} onChange={() => editQ(index, current => {
+                                const currentKeys = keys(current);
+                                const selection = type !== 'ms' ? answerIndex : currentKeys.includes(answerIndex)
+                                  ? currentKeys.filter(key => key !== answerIndex) : [...currentKeys, answerIndex];
+                                return [current[0], current[1], selection, ...current.slice(3)];
+                              })}/>
+                            <span className="qe-correct-mark" aria-hidden="true"><EditorIcon name="check"/></span>
+                          </label>
+                        )}
+                        {type === 'id' && question[1].length > 1 && (
+                          <button type="button" className="qe-remove-answer" aria-label={`Remove accepted answer ${number}`}
+                            onClick={() => editQ(index, current => [
+                              current[0], current[1].filter((_, itemIndex) => itemIndex !== answerIndex), current[2], {...current[3], options: {}},
+                            ])}>Remove</button>
+                        )}
+                        {type !== 'id' && (
+                          <Upload compact icon={<EditorIcon name="image"/>} imageFor={label.toLowerCase()}
+                            id={meta.options?.[answerIndex]} onChange={id => editQ(index, current => [
+                              ...current.slice(0, 3), {...current[3], options: {...current[3]?.options, [answerIndex]: id}},
+                            ])}/>
+                        )}
+                        {duplicate && <p id={errorId} className="qe-error-message">Use a different answer.</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+                {type === 'id' && (
+                  <button type="button" className="qe-button qe-add-answer" onClick={() => editQ(index, current => [
+                    current[0], [...current[1], ''], ...current.slice(2),
+                  ])}>+ Add accepted answer</button>
+                )}
+              </div>
+
+              {solo && (
+                <details className="qe-disclosure qe-learning">
+                  <summary>Learning settings</summary>
+                  <div className="qe-learning-fields">
+                    <label className="qe-field">Difficulty
+                      <select className="qe-select" value={meta.difficulty || 'medium'} onChange={event => patch({difficulty: event.currentTarget.value})}>
+                        <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+                      </select>
+                    </label>
+                    <label className="qe-field">Keywords (comma separated)
+                      <input value={meta.keywords || ''} maxLength={500} onChange={event => patch({keywords: event.currentTarget.value})}/>
+                    </label>
+                    <label className="qe-field">Hint
+                      <input value={meta.hint || ''} maxLength={500} onChange={event => patch({hint: event.currentTarget.value})}/>
+                    </label>
+                    <label className="qe-field">Answer explanation
+                      <textarea value={meta.explanation || ''} maxLength={3000} onChange={event => patch({explanation: event.currentTarget.value})}/>
+                    </label>
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+        </article>
+
+        <aside className="qe-properties" aria-labelledby="qe-properties-heading">
+          <h2 id="qe-properties-heading" tabIndex={-1} ref={propertiesHeading}>Question properties</h2>
+          <div className="qe-property-fields" key={index}>
+            <label className="qe-property">
+              <span>Question type</span>
+              <span className="qe-type-control">
+                <select className="qe-select" aria-label="Question type" value={type} onChange={event => {
+                  const nextType = event.currentTarget.value;
+                  if (question[1].some(answer => answer.trim()) &&
+                    !window.confirm('Change question type? Existing answer choices and answer images will be cleared.')) return;
+                  editQ(index, current => changeType(current, nextType));
+                }}>
+                  {Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+                <EditorIcon name="chevron"/>
+              </span>
+            </label>
+            <div className="qe-property">
+              <span>Time limit</span>
+              <NumberSetting label="Time limit" value={time} unit="seconds" min={5} max={120} fallback={20}
+                presets={timePresets} onChange={value => patch({time: value})}/>
+            </div>
+            <div className="qe-property">
+              <span>Points</span>
+              <NumberSetting label="Question points" value={score} unit={score === 1 ? 'point' : 'points'}
+                min={0} max={10000} fallback={0} presets={pointPresets} onChange={value => patch({points: value})}/>
+              <button type="button" className="qe-apply-points" onClick={() => {
+                if (!window.confirm('Apply these points to all questions?')) return;
+                setDraft(current => ({
+                  ...current,
+                  questions: current.questions.map(item => [...item.slice(0, 3), {...item[3], points: score}]),
+                }));
+              }}>Apply points to all questions</button>
+            </div>
+          </div>
+          <div className="qe-property-actions">
+            <button type="button" className="qe-button" aria-label="Duplicate question" ref={duplicateAction}
+              onClick={() => editQuestionList(true)}>Duplicate</button>
+            <button type="button" className="qe-button qe-remove" aria-label="Remove question" disabled={questions.length === 1}
+              onClick={() => editQuestionList(false)}>Remove</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
 }
