@@ -67,9 +67,10 @@ export async function saveQuizToProject({ id, title, questions }, userId) {
   if (result.error.code !== 'PGRST202') throw result.error;
   if (id != null) throw new Error('Editing a shared quiz requires the Phase 3 save function in Supabase.');
 
-  // Older projects support creating a draft through the same tables as web-app.
+  // Projects without the Phase 3 function can still create a draft through the Data API.
   const created = unwrap(await supabase.from('quizzes')
-    .insert({ title, description: '', creator_id: userId }).select('id, title, status, creator_id').single());
+    .insert({ title, description: '', creator_id: userId, creation_method: 'manual' })
+    .select('id, title, status, creator_id').single());
 
   try {
     const questionRows = unwrap(await supabase.from('questions').insert(payload.map((question, index) => ({

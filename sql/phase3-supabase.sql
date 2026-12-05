@@ -29,8 +29,8 @@ begin
   end if;
 
   if p_quiz_id is null then
-    insert into public.quizzes (title, description, creator_id)
-    values (btrim(p_title), '', auth.uid())
+    insert into public.quizzes (title, description, creator_id, creation_method)
+    values (btrim(p_title), '', auth.uid(), 'manual')
     returning id, status into v_quiz_id, v_status;
   else
     update public.quizzes
