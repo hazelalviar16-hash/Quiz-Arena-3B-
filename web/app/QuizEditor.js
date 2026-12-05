@@ -211,13 +211,15 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
         <div className="qe-header-actions">
           {onPractice && <button type="button" className="qe-button qe-practice" onClick={() => finish(onPractice)}>Save &amp; practice</button>}
           <button type="button" className="qe-button" aria-pressed={preview}
-            onClick={() => setPreview(value => !value)}>{preview ? 'Return to editor' : 'Preview'}</button>
+            onClick={() => setPreview(value => !value)}>{preview ? 'Return to editor' : solo ? 'Preview quiz' : 'Preview'}</button>
           <button type="button" className="qe-button qe-primary" onClick={() => finish(onSave)}>
             {libraryEdit || solo ? 'Save to library' : <>Continue to setup <EditorIcon name="arrow"/></>}
           </button>
         </div>
         {hostProgress&&<div className="qe-host-progress">{hostProgress}</div>}
       </header>
+      {solo && preview ? (<section className="card stack qa-solo-tools qa-flow-page qa-full-preview"><div className="qa-flow-heading"><h2>Quiz preview</h2><p>{draft.title||'Untitled quiz'} · {draft.subject||'General'}{draft.folder?' · '+draft.folder:''}</p></div><div className="qa-solo-metrics"><div><small>Questions</small><strong>{draft.questions.length}</strong></div><div><small>Complete</small><strong>{questions.filter(valid).length}/{draft.questions.length}</strong></div><div><small>Total points</small><strong>{questions.reduce((sum,item)=>sum+points(item),0)}</strong></div></div><div className="qa-preview-columns"><div className="qa-preview-list"><h3>Question list</h3>{draft.questions.map((item,j)=><article key={j} className="qa-preview-question"><div><b>{j+1}. {item[0]||'Untitled question'}</b><small>{types[kind(item)]} · {points(item)} pts · {item[3]?.time||20}s</small></div><span>{valid(item)?'Ready':'Needs attention'}</span><button onClick={()=>select(j)}>Edit</button></article>)}</div><div className="qa-preview-side"><h3>Available learning activities</h3><p>Practice Quiz (Standard &amp; Survival)</p><p>Flashcards</p><p>Active Recall</p><small>All activities use the same saved questions.</small></div></div>{error&&<p role="alert">{error.message}</p>}<div className="qa-flow-footer"><button onClick={()=>setPreview(false)}>Continue editing</button><button className="yellow" onClick={()=>finish(onSave)}>Save to Study Library</button></div></section>) : <>
+
 
       <div className="qe-workspace-body">
         <nav className="qe-navigator" aria-label="Quiz questions">
@@ -446,6 +448,8 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
           </div>
         </aside>
       </div>
+
+      </>}
     </section>
   );
 }
