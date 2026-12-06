@@ -1,0 +1,48 @@
+/* Motion-only layer: no dimensions, grid, colors, or gameplay state changed. */
+@keyframes qa-motion-enter{from{opacity:.72;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+@keyframes qa-motion-pop{50%{transform:scale(1.045)}}
+@keyframes qa-motion-spark{50%{opacity:.55}}
+@keyframes qa-motion-slide{from{opacity:.65;transform:translateX(2px)}to{opacity:1;transform:translateX(0)}}
+@keyframes qa-motion-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes qa-motion-warn{50%{filter:brightness(.94)}}
+@keyframes qa-motion-glow{50%{outline-color:#e6a51e}}
+@keyframes qa-motion-spin{to{transform:rotate(360deg)}}
+@keyframes qa-motion-border{to{stroke-dashoffset:-100}}
+@keyframes qa-motion-shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+:where(.shell,.qa3-stage) :where(button,input,select,textarea,summary){transition:background-color 140ms,color 140ms,border-color 140ms,box-shadow 140ms,filter 140ms}
+@media(hover:hover){:where(.shell,.qa3-stage) button:not(:disabled):hover{filter:brightness(1.035)}:where(.qa-create-card,.la-quiz-tile,.mp-cabinet,.hub-quiz,.la-mode,.qa-flow-mode):hover{filter:brightness(1.025)}}
+:where(.shell,.qa3-stage) button:not(:disabled):active{filter:brightness(.94)}
+:where(.shell,.qa3-stage) :where(input,textarea,select):focus-visible{transition:outline-color 140ms,box-shadow 140ms}
+:where(.qa3-form-panel,.qa3-brand,.hero,.mp-banner,.la-banner,.qa-create-banner,.qa-setup-banner,.qa-progress-banner,.qa-settings-banner,.la-session-head,.qa-p2-header,.result,.account-dropdown,.qe-popover-panel,.qa-paused-cover,.qa-mystery-choices,.la-answer,.la-bank-preview,.qa-preview-question,.notice,.qa-solo-reminder){animation:qa-motion-enter 230ms ease-out both}
+:where(.qa-create-grid,.la-modes,.mp-grid,.qa-flow-modes,.qa-progress-metrics,.qa-reward-grid,.hub-library-grid)>*{animation:qa-motion-enter 240ms ease-out both}
+:where(.qa-create-grid,.la-modes,.mp-grid,.qa-flow-modes,.qa-progress-metrics,.qa-reward-grid,.hub-library-grid)>*:nth-child(2){animation-delay:30ms}
+:where(.qa-create-grid,.la-modes,.mp-grid,.qa-flow-modes,.qa-progress-metrics,.qa-reward-grid,.hub-library-grid)>*:nth-child(3){animation-delay:60ms}
+:where(.qa-create-grid,.la-modes,.mp-grid,.qa-flow-modes,.qa-progress-metrics,.qa-reward-grid,.hub-library-grid)>*:nth-child(4){animation-delay:90ms}
+:where(.la-spark,.arcade-spark,.qa-live-spark,.qa3-bulb){animation:qa-motion-spark 3s ease-in-out 3}
+:where(.qa-settings-switch,.qa-pixel-toggle input):before,:where(.qa-settings-switch,.qa-pixel-toggle input):after{transition:left 160ms ease,transform 160ms ease,background-color 160ms}
+:where(.qa-progress-fill,.la-progress>span){transition:width 380ms ease-out}
+:where(.shell) progress::-webkit-progress-value{transition:width 380ms ease-out}
+:where(.shell) progress::-moz-progress-bar{transition:width 380ms ease-out}
+.qa-progress-chart polyline{animation:qa-motion-draw 650ms ease-out both}
+.qa-progress-chart circle{animation:qa-motion-enter 300ms 250ms both}
+:where(.qa-progress-milestones [data-done=true]>span,.qa-progress-badges [data-unlocked=true],.result .feature-art){animation:qa-motion-pop 450ms ease-out}
+:where(.la-study-card){animation:qa-motion-slide 160ms ease-out}
+:where(.qa-mystery-choices)>button{animation:qa-motion-enter 180ms ease-out}
+:where(.qa-cabinet-mystery-button:not(:disabled)){animation:qa-motion-glow 1.6s ease-in-out 3}
+:where(.qa-cabinet-mystery-button:not(:disabled))>svg{animation:qa-motion-pop 700ms ease-out 2}
+:where(.qa3-error,.qe-error-message,.ea-error){animation:qa-motion-shake 200ms ease-out}
+:where(.ea-reconnecting) .ea-icon{animation:qa-motion-spin 1.5s linear 3}
+:where(.mp-lobby-avatar,.qa-studio-equipped,.qe-question-link,.qe-answer,.qa-solo-extra,.qa-progress-history-row){animation:qa-motion-enter 180ms ease-out}
+/* Use a gentle brightness cue rather than existing large-area blinking. */
+html .shell.playing.qa-focus-shell .qa-arcade-rev .qa-p2-body[data-urgent=true],html .shell.playing.qa-focus-shell .qa-arcade-rev .qa-p2-body[data-urgent=true] .question-board,html .shell.playing.qa-focus-shell .qa-arcade-rev .qa-p2-body[data-urgent=true] .game-options .choice,html .shell.playing.qa-focus-shell .qa-arcade-rev .qa-p2-body[data-urgent=true] .typed-play input{animation:none!important}
+html .shell.playing.qa-focus-shell .qa-arcade-rev .qa-p2-clock.urgent{animation:qa-motion-warn 1.5s ease-in-out infinite!important}
+.qa-motion-perimeter{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;z-index:3;fill:none;stroke:#e7ae32;stroke-width:2;stroke-dasharray:18 82;animation:qa-motion-border 3s linear infinite;opacity:.85}
+html.qa-solo-reduced *,html.qa-solo-reduced *::before,html.qa-solo-reduced *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.qa-solo-reduced .qa-motion-perimeter{display:none}
+@media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}html .qa-motion-perimeter{display:none}}
+
+/* Layered pixel sprites stay stationary, including during answer feedback. */
+html :is(.avatar,.avatar img,.qa-setup-character,.qa-create-character,.qa-progress-avatar,.qa-settings-avatar,.mp-versus-player,.qa3-sprite,.la-hero-character,.mp-lobby-avatar,.play-mascot) {animation:none!important;transition:none!important}
+html .shell.playing.qa-focus-shell .qa-arcade-rev .play-mascot .avatar {animation:none!important;transition:none!important}
+/* Do not animate the entire player chip or customization preview. */
+html :is(.player-chip,.qa-account-trigger,.qa-studio-preview) {animation:none!important}
