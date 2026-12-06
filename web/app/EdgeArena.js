@@ -1,7 +1,6 @@
 'use client';
-import NavIconButton from './NavIconButton';
 import JoinEntry from './JoinEntry';
-import {HostLobbyHeader, HostRound, PlayerRoster, RoomShare} from './HostLobby';
+import {HostLobbyHeader, HostRound, PlayerRoster, RoomShare, playerCharacter} from './HostLobby';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {saveQuizImages} from './QuizMedia';
 import {saveQuizAudio} from './QuizAudio';
@@ -47,12 +46,26 @@ function Banner({title,sub,Pixel}){return <div className="mp-marquee mp-lit"><di
 function PanelTitle({icon,children}){return <h3 className="ea-panel-title"><ArtIcon name={icon}/>{children}</h3>}
 function NodeTiles({nodes=[],assigned}){return <div className="ea-node-list">{nodes.map(n=><div className={'ea-node-tile'+(n.id===assigned?' ea-node-selected':'')} key={n.id}><div className="ea-node-top"><ArtIcon name={n.id===assigned?'lock':'wifi'}/><strong>Node {n.id}</strong></div><span>{n.ms===null?'Unavailable':n.ms===undefined?'Quiz cached':`${n.ms} ms`}{n.distance!=null?` · ${Math.round(n.distance)} m`:''}</span>{n.id===assigned&&<small>Assigned · locked</small>}</div>)}</div>}
 
-function Rankings({rows=[]}){return <div className="ea-ranking"><div className="ea-row ea-head"><span>Player</span><span>Node</span><span>Score</span></div>{rows.length?rows.map((p,i)=><div className="ea-row" key={i}><span>{i+1}. {p.name}</span><span>{p.node}</span><strong>{p.score}</strong></div>):<p>No players yet.</p>}</div>}
+function Rankings({rows=[], Avatar=null, currentPlayerId=null}){
+  if(!rows.length)return <div className="ea-ranking"><p>No players yet.</p></div>;
+  return <div className="ea-ranking" role="list">
+    {rows.map((p,i)=>{
+      const isMe=Boolean(currentPlayerId&&p.player===currentPlayerId);
+      const char=p.avatar||playerCharacter(p.player||p.name||String(i));
+      return <div className={'ea-lb-row'+(isMe?' ea-lb-self':'')} role="listitem" key={p.player||i}>
+        <span className="ea-lb-rank">{i+1}.</span>
+        {Avatar&&<span className="ea-lb-avatar" aria-hidden="true"><Avatar chosen={char} small transparent/></span>}
+        <span className="ea-lb-name">{p.name}{isMe?' (You)':''}</span>
+        <strong className="ea-lb-score">{p.score} pts</strong>
+      </div>;
+    })}
+  </div>;
+}
 
 function csvCell(value){let v=String(value??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
 function exportResults(view){const rows=[['Player','Node','Score','Submitted answers','Total questions'],...(view.submissions||[]).map(p=>[p.name,p.node,p.score,Object.keys(p.answers||{}).length,view.total])];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='quiz-arena-'+view.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function usePoll(fn,enabled,ms=1000){const f=useRef(fn);f.current=fn;useEffect(()=>{if(!enabled)return;let active=true,t;const loop=async()=>{try{await f.current(()=>active)}finally{if(active)t=setTimeout(loop,ms)}};loop();return()=>{active=false;clearTimeout(t)}},[enabled,ms])}
-function mergeView(prev,next){if(!prev||next.stage>prev.stage)return next;if(next.stage<prev.stage)return prev;return {...next,question:next.questionUnchanged?prev.question:next.question,answered:prev.answered||next.answered,answer:next.answer||prev.answer,score:next.score===null?null:Math.max(prev.score??0,next.score)}}
+function mergeView(prev,next){if(!prev||next.stage>prev.stage)return next;if(next.stage<prev.stage)return prev;return {...next,question:next.questionUnchanged?prev.question:next.question,answered:prev.answered||next.answered,answer:next.answer||prev.answer,solution:next.solution??prev.solution??null,score:next.score===null?null:Math.max(prev.score??0,next.score)}}
 function useClock(active=true){const [now,setNow]=useState(0);useEffect(()=>{if(!active)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(t)},[active]);return now}
 const noPlayers = [];
 
@@ -121,7 +134,7 @@ function createAnother(){
   prepare(base);
 }
 usePoll(async alive=>{try{const v=await request(base+'/host/state',{code:session.code,hostToken:session.hostToken});if(alive()){setView(old=>old&&(old.stage>v.stage||old.serverNow>v.serverNow)?old:v)}}catch(e){if(alive())setError(e.message)}},!!session&&!!base,1200);
-async function advance(){setBusy(true);setError('');try{const v=await request(base+'/host/advance',{code:session.code,hostToken:session.hostToken});setView(old=>old?.serverNow>v.serverNow?old:{...old,...v})}catch(e){setError(e.message)}finally{setBusy(false)}}
+async function advance(){setBusy(true);setError('');try{const v=await request(base+'/host/advance',{code:session.code,hostToken:session.hostToken,stage:view?.stage??-1});setView(old=>old?.serverNow>v.serverNow?old:{...old,...v})}catch(e){setError(e.message)}finally{setBusy(false)}}
 async function control(route,extra={}){setBusy(true);setError('');try{const result=await request(base+route,{code:session.code,hostToken:session.hostToken,...extra});if(result.phase)setView(old=>old?.serverNow>result.serverNow?old:{...old,...result});const v=await request(base+'/host/state',{code:session.code,hostToken:session.hostToken});setView(old=>old?.serverNow>v.serverNow?old:v)}catch(e){setError(e.message)}finally{setBusy(false)}}
 const players = view?.submissions || noPlayers;
 const shareOrigin = (view?.webUrl || session?.webUrl || origin).replace(/\/$/, '');
@@ -159,13 +172,13 @@ return <section className="host-lobby ea">
     {error && <p className="host-lobby-error" role="alert">{error}</p>}
     <details className="host-lobby-tracking">
       <summary>{resultsTitle}</summary>
-      <Rankings rows={view.leaderboard}/>
+      <Rankings rows={view.leaderboard} Avatar={Avatar}/>
       <ClassSummary view={view}/>
     </details>
   </div>}
   {session && phase === 'results' && <div className="host-lobby-content host-lobby-results">
     <h2>{resultsTitle}</h2>
-    <Rankings rows={view.leaderboard}/>
+    <Rankings rows={view.leaderboard} Avatar={Avatar}/>
     <ClassSummary view={view}/>
     {view.rules?.mode === 'casual' && <CasualSharePanel view={view} busy={busy} control={control}/>}
     <section className="host-lobby-tracking">
@@ -225,13 +238,235 @@ function CasualSharePanel({view, busy, control}) {
   </section>;
 }
 
-function AnswerControls({q,disabled,submit}){const [selected,setSelected]=useState([]),[text,setText]=useState('');const multi=['ms','seq'].includes(q.type);return <div className="stack">{q.type==='id'?<input aria-label="Your answer" placeholder="Type your answer" maxLength={500} value={text} disabled={disabled} onChange={e=>setText(e.target.value)}/>:<div className="options game-options">{q.choices.map((c,i)=><button key={i} disabled={disabled} aria-pressed={selected.includes(i)} className={'choice choice-'+i+(selected.includes(i)?' typed-chosen':'')} onClick={()=>multi?setSelected(s=>s.includes(i)?s.filter(x=>x!==i):[...s,i]):submit(i)}><span className="choice-letter">{q.type==='seq'&&selected.includes(i)?selected.indexOf(i)+1:String.fromCharCode(65+i)}</span><span>{c}{q.options?.[i]&&<img className="ea-question-image" src={q.options[i]} alt="Answer image"/>}</span></button>)}</div>}{q.type==='seq'&&<p>Order: {selected.map(i=>q.choices[i]).join(' → ')}</p>}{(multi||q.type==='id')&&<button className="yellow" disabled={disabled||(q.type==='id'?!text.trim():q.type==='seq'?selected.length!==q.choices.length:!selected.length)} onClick={()=>submit(q.type==='id'?text:selected)}>Submit answer</button>}</div>}
-export function EdgeJoin({user,Pixel,dark,onBack,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[discovery,setDiscovery]=useState([]),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[localRanks,setLocalRanks]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false),[pendingTargetCard,setPendingTargetCard]=useState(null);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+function AnswerControls({q,disabled,submit,answer=null,solution=null,official=false}){
+  const [selected,setSelected]=useState([]),[text,setText]=useState('');
+  const multi=['ms','seq'].includes(q.type);
+  const rawSub=official?answer?.choice:answer?.submitted;
+  const hasSubmitted=Boolean(answer);
+  if(q.type==='id'){
+    const val=typeof rawSub==='string'?rawSub:text;
+    const idRight=!official&&answer?.correct===true;
+    const idWrong=!official&&((answer&&answer.correct===false)||(!answer&&typeof solution==='string'));
+    return <div className="stack">
+      <div className={'ea-id-wrap'+(idRight?' is-correct':idWrong?' is-wrong':'')}>
+        <input aria-label="Your answer" placeholder="Type your answer" maxLength={500} value={val} disabled={disabled} onChange={e=>setText(e.target.value)}/>
+        {idRight&&<span className="ea-choice-mark is-check" role="status" aria-label="Correct"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>}
+        {idWrong&&<span className="ea-id-reveal" role="status">{typeof solution==='string'&&<small>Answer: <strong>{solution}</strong></small>}<span className="ea-choice-mark is-cross" aria-label="Incorrect"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></span></span>}
+      </div>
+      {!hasSubmitted&&<button className="yellow" disabled={disabled||!text.trim()} onClick={()=>submit(text)}>Submit answer</button>}
+    </div>;
+  }
+  const activeList=Array.isArray(rawSub)?rawSub:selected;
+  const hasFullSol=!official&&solution!==null&&solution!==undefined;
+  const hasFallback=!official&&!hasFullSol&&hasSubmitted&&typeof answer?.correct==='boolean';
+  return <div className="stack">
+    <div className="options game-options">
+      {q.choices.map((c,i)=>{
+        const isPicked=multi?activeList.includes(i):(hasSubmitted?rawSub===i:selected.includes(i));
+        let isRight=false,isWrong=false,seqHint=null;
+        if(q.type==='seq'&&hasFullSol&&Array.isArray(solution)){
+          const corPos=solution.indexOf(i),subPos=Array.isArray(rawSub)?rawSub.indexOf(i):-1;
+          if(Array.isArray(rawSub)&&rawSub.length){isRight=subPos===corPos;isWrong=subPos!==corPos;if(isWrong)seqHint='#'+(corPos+1)}
+          else{isRight=true;seqHint='#'+(corPos+1)}
+        }else if(q.type==='ms'&&hasFullSol&&Array.isArray(solution)){
+          isRight=solution.includes(i);
+          isWrong=!solution.includes(i);
+        }else if(hasFullSol){
+          isRight=i===solution;
+          isWrong=i!==solution;
+        }else if(hasFallback&&isPicked){
+          isRight=answer.correct;
+          isWrong=!answer.correct;
+        }
+        const cls='choice choice-'+i
+          +(!hasSubmitted&&selected.includes(i)?' typed-chosen':'')
+          +(isPicked?' is-picked':'')
+          +(official&&hasSubmitted&&isPicked?' is-official-picked':'')
+          +(isRight?' is-correct':'')
+          +(isWrong?' is-wrong':'');
+        const letterLabel=q.type==='seq'&&activeList.includes(i)?activeList.indexOf(i)+1:String.fromCharCode(65+i);
+        return <button key={i} disabled={disabled} aria-pressed={!hasSubmitted&&selected.includes(i)} className={cls}
+          onClick={()=>multi?setSelected(s=>s.includes(i)?s.filter(x=>x!==i):[...s,i]):submit(i)}>
+          <span className="choice-letter">{letterLabel}</span>
+          <span className="ea-choice-body">{c}{q.options?.[i]&&<img className="ea-question-image" src={q.options[i]} alt="Answer image"/>}</span>
+          {seqHint&&<small className="ea-seq-hint">{seqHint}</small>}
+          {isRight&&<span className="ea-choice-mark is-check" aria-label="Correct"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>}
+          {isWrong&&<span className="ea-choice-mark is-cross" aria-label="Incorrect"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></span>}
+        </button>;
+      })}
+    </div>
+    {q.type==='seq'&&!hasSubmitted&&activeList.length>0&&<p>Order: {activeList.map(i=>q.choices[i]).join(' → ')}</p>}
+    {multi&&!hasSubmitted&&<button className="yellow" disabled={disabled||(q.type==='seq'?selected.length!==q.choices.length:!selected.length)} onClick={()=>submit(selected)}>Submit answer</button>}
+  </div>;
+}
+const MYSTERY_BACKS = ['amethyst', 'flame', 'emerald', 'moon'];
+const MYSTERY_POWERS = {
+  double: {id: 'double', title: 'DOUBLE STRIKE', desc: '2× points on next correct answer', theme: 'crimson'},
+  shield: {id: 'shield', title: 'SHIELD', desc: 'Protect 1 life & block 1 rival attack', theme: 'emerald'},
+  steal: {id: 'steal', title: 'SCORE STEAL', desc: 'Steal 10% (5–25 pts) from a rival', theme: 'amethyst'},
+  freeze: {id: 'freeze', title: 'TIME FREEZE', desc: 'Cut 5s from a rival’s timer', theme: 'sapphire'},
+};
+function shuffleMysteryDeck(hasRivals) {
+  const pool = hasRivals ? ['double', 'shield', 'steal', 'freeze'] : ['double', 'shield', 'double', 'shield'];
+  const arr = [...pool];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function PixelPowerIcon({id}) {
+  if (id === 'double') return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#201d19" d="M6 1h5v1h1v3h-2v2h3v2h-1v2h-2v2H8v2H6v-4H4V9h1V6H3V3h2V1z"/>
+    <path fill="#ffc83d" d="M7 2h4v2H9v3h3v1h-2v2H8v3H7v-4H5V8h2V5H4V3h3z"/>
+    <path fill="#fff8cc" d="M7 3h3v1H8v3H6V4h1z"/>
+  </svg>;
+  if (id === 'shield') return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#201d19" d="M3 1h10v2h2v6h-1v3h-2v2h-2v1H6v-1H4v-2H2V9H1V3h2z"/>
+    <path fill="#ffc83d" d="M3 2h10v2h1v5h-1v2h-2v2H9v1H7v-1H5v-2H3V9H2V4h1z"/>
+    <path fill="#249854" d="M4 4h8v5h-1v2H9v1H7v-1H5V9H4z"/>
+    <path fill="#fff8cc" d="M7 5h2v2h2v2H9v2H7V9H5V7h2z"/>
+  </svg>;
+  if (id === 'steal') return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#201d19" d="M5 1h6v2h2v3h1v4h-1v3h-2v2H5v-2H3v-3H2V6h1V3h2z"/>
+    <path fill="#d875ff" d="M5 2h6v2h2v2h1v4h-1v2h-2v2H5v-2H3v-2H2V6h1V4h2z"/>
+    <path fill="#f5c6ff" d="M6 3h4v2h2v2H8V5H6z"/>
+    <path fill="#8833bf" d="M4 9h4v2h4v2H5v-2H4z"/>
+  </svg>;
+  return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#201d19" d="M3 1h10v3h-1v2h-2v4h2v2h1v3H3v-3h1v-2h2V6H4V4H3z"/>
+    <path fill="#ffc83d" d="M4 2h8v1H4zm0 11h8v1H4z"/>
+    <path fill="#7ee2ff" d="M5 3h6v2H9v2H7V5H5zm2 6h2v2h2v2H5v-2h2z"/>
+    <path fill="#ffffff" d="M6 4h3v1H6zm1 6h2v1H7z"/>
+  </svg>;
+}
+function MysteryCardOverlay({pending, rivals, busy, Pixel, onActivate}) {
+  const [open, setOpen] = useState(false);
+  const [deck, setDeck] = useState(() => shuffleMysteryDeck(false));
+  const [picked, setPicked] = useState(null);
+  const hadRivalsRef = useRef(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  useEffect(() => {
+    if (pending && !open) {
+      clearTimeout(timerRef.current);
+      hadRivalsRef.current = rivals.length > 0;
+      setDeck(shuffleMysteryDeck(rivals.length > 0));
+      setPicked(null);
+      setOpen(true);
+    } else if (!pending && !picked && open) {
+      setOpen(false);
+    }
+  }, [pending, open, picked, rivals.length]);
+
+  useEffect(() => {
+    if (open && !picked && (rivals.length > 0) !== hadRivalsRef.current) {
+      hadRivalsRef.current = rivals.length > 0;
+      setDeck(shuffleMysteryDeck(rivals.length > 0));
+    }
+  }, [open, picked, rivals.length]);
+
+  if (!open) return null;
+  const activePower = picked ? MYSTERY_POWERS[picked.powerId] : null;
+  const needsTarget = Boolean(picked && (picked.powerId === 'steal' || picked.powerId === 'freeze') && rivals.length > 0);
+
+  async function selectCard(idx) {
+    if (picked || busy) return;
+    let powerId = deck[idx];
+    if ((powerId === 'steal' || powerId === 'freeze') && !rivals.length) {
+      powerId = idx % 2 === 0 ? 'double' : 'shield';
+    }
+    setPicked({idx, powerId});
+    if (powerId === 'double' || powerId === 'shield') {
+      const ok = await onActivate(powerId);
+      if (!ok) {
+        setPicked(null);
+        return;
+      }
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        setOpen(false);
+        setPicked(null);
+      }, 1300);
+    }
+  }
+
+  async function selectRival(targetId) {
+    if (!picked || busy) return;
+    const ok = await onActivate(picked.powerId, targetId);
+    if (ok) {
+      clearTimeout(timerRef.current);
+      setOpen(false);
+      setPicked(null);
+    }
+  }
+
+  function dismissEarly() {
+    if (!picked || needsTarget) return;
+    clearTimeout(timerRef.current);
+    setOpen(false);
+    setPicked(null);
+  }
+
+  return <div className="ea-mystery-overlay" role="dialog" aria-modal="false" aria-label="Pick a mystery card" onClick={picked && !needsTarget ? dismissEarly : undefined}>
+    <div className="ea-mc-stage" onClick={e => e.stopPropagation()}>
+      <div className="ea-mc-header">
+        <span className="ea-mc-kicker">★ 3-STREAK MYSTERY REWARD ★</span>
+        <div className="ea-mc-title">
+          {Pixel ? <Pixel text={picked ? 'MYSTERY REVEALED' : 'PICK A MYSTERY CARD'}/> : <h2>{picked ? 'MYSTERY REVEALED' : 'PICK A MYSTERY CARD'}</h2>}
+        </div>
+        <p className="ea-mc-sub">
+          {!picked ? 'Choose one shining card to flip & unleash a random power!' : needsTarget ? `Select a rival below to unleash ${activePower.title}!` : `${activePower.title} activated!`}
+        </p>
+      </div>
+
+      <div className={'ea-mc-row' + (picked ? ' has-picked' : '')}>
+        <span className="ea-mc-spark s1" aria-hidden="true"/>
+        <span className="ea-mc-spark s2" aria-hidden="true"/>
+        <span className="ea-mc-spark s3" aria-hidden="true"/>
+        <span className="ea-mc-spark s4" aria-hidden="true"/>
+        {MYSTERY_BACKS.map((back, idx) => {
+          const isChosen = picked?.idx === idx;
+          const power = MYSTERY_POWERS[isChosen ? picked.powerId : deck[idx]];
+          return <button key={back} type="button"
+            className={'ea-mc-slot' + (isChosen ? ' is-flipped' : picked ? ' is-dimmed' : '')}
+            disabled={busy || (Boolean(picked) && !isChosen)}
+            aria-label={isChosen ? `${power.title}: ${power.desc}` : `Mystery card ${idx + 1}`}
+            onClick={() => isChosen && !needsTarget ? dismissEarly() : selectCard(idx)}>
+            <span className="ea-mc-inner">
+              <span className="ea-mc-face ea-mc-back">
+                <img src={`/assets/cards/mystery-${back}.png`} alt="" draggable="false"/>
+              </span>
+              <span className={'ea-mc-face ea-mc-front theme-' + power.theme}>
+                <span className="ea-mc-emblem"><PixelPowerIcon id={power.id}/></span>
+                <strong className="ea-mc-plaque">{power.title}</strong>
+                <small className="ea-mc-desc">{power.desc}</small>
+              </span>
+            </span>
+          </button>;
+        })}
+      </div>
+
+      {needsTarget && <div className="ea-mc-targets">
+        <span className="ea-mc-target-label">TARGET A RIVAL:</span>
+        <div className="ea-mc-target-list">
+          {rivals.map(o => <button key={o.player} type="button" className="ea-mc-target-btn" disabled={busy} onClick={() => selectRival(o.player)}>
+            {o.name}{o.score !== null ? ` · ${o.score} pts` : ''}
+          </button>)}
+        </div>
+      </div>}
+    </div>
+  </div>;
+}
+
+export function EdgeJoin({user,Avatar,chosen,Pixel,dark,onBack,onActiveChange,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[pingMs,setPingMs]=useState(null),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+useEffect(()=>{onActiveChange?.(Boolean(assignment));return ()=>onActiveChange?.(false)},[assignment,onActiveChange]);
 const updateCode=useCallback(next=>{setCode(next);setError('')},[]);
-async function join(e){e?.preventDefault();if(busy||!base)return;if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);setDiscovery(results);setReason(useDistance?'Physical proximity, then latency':'Network proximity (latency fallback)');if(!eligible.length)throw Error('No eligible node is reachable');const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
-usePoll(async alive=>{try{const v=await request(assignment.url+'/player/state',{token:assignment.token,knownStage:viewRef.current?.question?viewRef.current.stage:null});if(alive()){if(prevPhaseRef.current==='paused'&&v.phase==='question'){setResumedNotice(true);setTimeout(()=>setResumedNotice(false),3500)}prevPhaseRef.current=v.phase;setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now());setConnected(true);setError('')}}catch(e){if(alive()){setConnected(false);setError('Connection interrupted. Retrying original Node '+assignment.node+' only. '+e.message)}}},!!assignment,550);
+async function join(e){e?.preventDefault();if(busy||!base)return;if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);if(!eligible.length)throw Error('No eligible node is reachable');setPingMs(eligible[0].ms);const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,avatar:chosen||null,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
+usePoll(async alive=>{try{const t0=performance.now();const v=await request(assignment.url+'/player/state',{token:assignment.token,knownStage:viewRef.current?.question?viewRef.current.stage:null});const rtt=Math.max(1,Math.round((performance.now()-t0)*10)/10);if(alive()){if(prevPhaseRef.current==='paused'&&v.phase==='question'){setResumedNotice(true);setTimeout(()=>setResumedNotice(false),2500)}prevPhaseRef.current=v.phase;setPingMs(rtt);setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now());setConnected(true);setError('')}}catch(e){if(alive()){setConnected(false);setError('Connection interrupted. Retrying… '+e.message)}}},!!assignment,550);
 usePoll(async alive=>{try{const r=await request(base+'/leaderboard?room='+assignment.code);if(alive()){setRanking(r.leaderboard||[]);setOpponents(r.opponents||[])}}catch{}},!!assignment&&!!base,1500);
-usePoll(async alive=>{try{const r=await request(assignment.url+'/local-leaderboard?room='+assignment.code);if(alive())setLocalRanks(r)}catch{}},!!assignment,2000);
 usePoll(async alive=>{try{const g=await request(base+'/player/grade',{token:assignment.token});if(alive())setGrade(g)}catch{}},!!assignment&&!!base&&view?.phase==='results'&&view?.rules?.mode==='official',1500);
 usePoll(async alive => {
   try {
@@ -241,23 +476,127 @@ usePoll(async alive => {
 }, !!assignment && !!base && view?.phase === 'results' && !handoutId, 1500);
 useEffect(()=>{if(view?.phase==='results'&&view.rules?.mode!=='official'&&!recorded.current&&assignment){recorded.current=true;if(view.quizKey){const bestKey='qa-live-best:'+view.quizKey;const previous=local(bestKey,0);const value=Math.max(previous,view.score);save(bestKey,value);setBest(value)}const k='qa-live-recorded:'+assignment.code;if(!local(k,false)){save(k,true);onResult?.({quizId:'edge-'+assignment.code,title:view.title,score:view.score,maxPoints:view.maximum,correctCount:view.correctCount,total:view.total,mode:'multiplayer',date:new Date().toISOString()})}}},[view,assignment,onResult]);
 async function submit(answer){if(busy||!connected)return;setBusy(true);setError('');try{const v=await request(assignment.url+'/player/answer',{token:assignment.token,stage:view.stage,answer,knownStage:view.stage});setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now())}catch(e){setError(e.message)}finally{setBusy(false)}}
-async function activateMystery(card,target=null){if(busy||!connected||!base)return;setBusy(true);setError('');try{const r=await request(base+'/player/mystery',{token:assignment.token,card,target});setPendingTargetCard(null);if(r.view){setView(prev=>mergeView(prev,r.view));setClockOffset(r.view.serverNow-Date.now())}}catch(e){setError(e.message)}finally{setBusy(false)}}
-function leave(){if(view?.phase!=='results'&&!confirm('Leave this screen? Your node assignment stays locked; you can resume the same room.'))return;if(view?.phase==='results'){localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code)}onBack()}
+async function activateMystery(card,target=null){if(busy||!connected||!base)return false;setBusy(true);setError('');try{const r=await request(base+'/player/mystery',{token:assignment.token,card,target});if(r.view){setView(prev=>mergeView(prev,r.view));setClockOffset(r.view.serverNow-Date.now())}return true}catch(e){setError(e.message);return false}finally{setBusy(false)}}
+function leave(){if(view?.phase!=='results'&&!confirm('Leave this screen? You can resume the same room while it stays open.'))return;if(view?.phase==='results'){localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code)}onBack()}
 if (!assignment) return <JoinEntry code={code} onCodeChange={updateCode} displayName={displayName}
   onNameChange={setDisplayName} defaultName={user.name} dark={dark} error={error} busy={busy}
   ready={Boolean(base)} onJoin={join} onBack={onBack}/>;
 const remaining=Math.max(0,Math.ceil((((view?.end||0)-(view?.freezeMs||0))-(view?.pauseAt||now+clockOffset))/1000)),q=view?.question,phase=view?.phase;
 const rivals=opponents.filter(o=>o.player!==assignment.player);
 const cardLabels={double:'Double Strike (2× next)',shield:'Shield (Life & Attack guard)'};
-return <section className="mp-arcade mp-lobby mp-unified ea">
-  <NavIconButton inHeader exit label="Leave room screen" onClick={leave}/>
-  <article className="mp-cabinet mp-purple mp-lobby-console">
-    <Banner Pixel={Pixel} title={phase==='results'?'GAME RESULTS':phase==='paused'?'GAME PAUSED':q?'QUIZ IN PROGRESS':'GET READY'}
-      sub={phase==='paused'?'The host paused the quiz. Your timer and answers are held.':'Your assigned edge node stays locked throughout the quiz.'}/>
-    <div className={'ea-panel ea-connection'+(connected?' ea-connected':' ea-reconnecting')}><div className="ea-connection-main"><ArtIcon name="lock"/><div><strong>Node {assignment.node} · Assignment locked</strong><p role="status">{connected?'Connected to original edge node':'Reconnecting to original edge node'}</p></div></div><strong className="ea-score-chip">{view?.rules?.mode==='official'?'Official assessment':`${view?.score??0} pts`}</strong></div>{reason&&<div className="ea-panel"><PanelTitle icon="wifi">Node discovery</PanelTitle><small>{reason}</small><NodeTiles nodes={discovery} assigned={assignment.node}/></div>}{phase==='results'&&view?.rules?.mode==='official'?<div className="ea-panel stack"><h2>{grade?.released?`${grade.score} / ${grade.maximum} points`:'Submission complete'}</h2><p>{grade?.released?'Your score is available.':'Your score is private until the host releases it.'}</p></div>:phase==='results'?<div className="ea-panel"><h2>{view.score} / {view.maximum} points</h2><p>Quiz complete. Overall rankings update when nodes synchronize. Bonus-enabled rooms display a theoretical points cap.</p>{best!==null&&<p>Personal best for these quiz settings: {best} points</p>}{(view.rules?.leaderboard!==false||view.sharedResults)&&<><h3>Node {assignment.node} leaderboard</h3><Rankings rows={localRanks}/></>}</div>:q?<div className="ea-panel stack ea-gameplay"><div className="ea-question-head"><strong>Question {view.stage+1} of {view.total}</strong><strong className="ea-timer"><ArtIcon name="clock"/>{remaining}s{view.freezeMs?' (-5s)':''} · {q.points} pts</strong></div>{phase==='paused'&&<div className="ea-paused-banner" role="status" aria-live="polite"><strong>Quiz paused by host</strong><span>Wait for the host to resume. Remaining time ({remaining}s) is frozen.</span></div>}{resumedNotice&&phase==='question'&&<p className="ea-card-notice" role="status">Quiz resumed — continue answering!</p>}{view.cardNotice&&<p className="ea-card-notice" role="status">{view.cardNotice}</p>}{view.rules?.mode==='casual'&&<div className="ea-casual-stats">{view.rules.survival&&<strong>Lives: {view.lives??3}/3</strong>}<strong>Streak: {view.streak??0}</strong>{view.card&&<strong>Active card: {cardLabels[view.card]||view.card}</strong>}{view.eliminated&&<strong>Survival run ended — wait for results</strong>}</div>}{view.rules?.mode==='casual'&&view.rules.mystery&&view.mysteryPending&&<div className="ea-mystery-tray"><strong>3-Streak Mystery Card Earned! Pick one to activate immediately:</strong><div className="ea-mystery-grid">{[['double','Double Strike','2× points on next correct answer'],['shield','Shield','Protect 1 life & block 1 rival attack'],['steal','Score Steal','Steal 10% (5–25 pts) from a rival'],['freeze','Time Freeze','Cut 5s from a rival’s answer timer']].map(([id,label,desc])=><button key={id} type="button" className="ea-mystery-card" disabled={busy||((id==='steal'||id==='freeze')&&!rivals.length)} onClick={()=>id==='steal'||id==='freeze'?setPendingTargetCard(id):activateMystery(id)}><strong>{label}</strong><small>{desc}</small></button>)}</div>{pendingTargetCard&&<div className="stack"><small>Choose a rival for {pendingTargetCard==='steal'?'Score Steal':'Time Freeze'}:</small><div className="controls">{rivals.map(o=><button key={o.player} type="button" className="yellow" disabled={busy} onClick={()=>activateMystery(pendingTargetCard,o.player)}>{o.name}{o.score!==null?` (${o.score} pts)`:''}</button>)}<button type="button" onClick={()=>setPendingTargetCard(null)}>Cancel</button></div></div>}</div>}<h2>{q.text}</h2>{q.image&&<img className="ea-question-image" src={q.image} alt="Question image"/>}{q.audio&&<audio controls preload="metadata" src={q.audio}/>}<AnswerControls key={view.stage} q={q} disabled={busy||!connected||view.answered||view.eliminated||phase!=='question'||remaining===0} submit={submit}/>{view.answered?<p role="status">{view.rules?.mode==='official'?'Answer recorded. Waiting for next question.':`${view.answer.correct?'Correct':'Incorrect'} · +${view.answer.points} points. Waiting for next question.`}</p>:phase==='paused'?null:phase==='locked'||remaining===0?<p>Time is up. Waiting for the host.</p>:null}</div>:<div className="ea-panel"><h2>{view?.title||'Connecting to your assigned node'}</h2><p>Waiting for the host to start the game.</p></div>}{phase === 'results' && handoutId && <PlayerHandout key={handoutId} id={handoutId} base={base}
-      token={assignment.token} savedQuiz={getSavedPractice(handoutId)} canSavePractice={canSavePractice}
-      onPractice={onPractice} onSave={onSavePractice}/>}
-    {(view?.rules?.leaderboard!==false||view?.sharedResults)&&view?.rules?.mode!=='official'&&<div className="ea-panel"><PanelTitle icon="trophy">{view?.sharedResults?'Shared overall leaderboard':'Live overall leaderboard'}</PanelTitle><Rankings rows={ranking}/></div>}{phase==='results'&&<ChallengeForm base={base} assignment={assignment} view={view} closed={grade?.released||view?.sharedResults}/>}{error&&<p role="alert" className="ea-error">{error}</p>}</article></section>}
+const showLeaderboard=(view?.rules?.leaderboard!==false||view?.sharedResults)&&view?.rules?.mode!=='official';
+const totalSteps=view?.total||0,stageIdx=view?.stage??0;
+return <section className="ea ea-play-shell">
+  <div className="ea-hud-bar" role="region" aria-label="Quiz status">
+    <div className="ea-hud-left">
+      <button type="button" className="ea-back-btn" title="Leave room screen" aria-label="Leave room screen" onClick={leave}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      </button>
+      <div className="ea-hud-progress">
+        <strong>{phase==='results'?'Results':q?`Question ${stageIdx+1} of ${totalSteps}`:(view?.title||'Get ready')}</strong>
+        {q&&totalSteps>0&&<div className="ea-hud-track" aria-hidden="true">
+          {totalSteps<=20?Array.from({length:totalSteps},(_,i)=><span key={i} className={i<stageIdx?'is-done':i===stageIdx?'is-now':''}/>):<span className="ea-hud-fill" style={{width:`${(stageIdx+1)/totalSteps*100}%`}}/>}
+        </div>}
+        <span className={'ea-ping-pill'+(connected?' is-online':' is-offline')} role="status">
+          <span className="ea-ping-dot" aria-hidden="true"/>
+          {connected?(pingMs!=null?`Connected · ${pingMs} ms`:'Connected'):'Reconnecting…'}
+        </span>
+      </div>
+    </div>
+    <div className="ea-hud-right">
+      <span className="ea-stat-pill">{view?.rules?.mode==='official'?'Official':`${view?.score??0} pts`}</span>
+      {view?.rules?.mode==='casual'&&view.rules.survival&&<span className="ea-stat-pill">
+        <svg className="ea-stat-heart" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.5-9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.9 1.3-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.5-2.3 4.4-9.5 9-9.5 9z"/></svg>
+        {view.lives??3}/3
+      </span>}
+      {view?.rules?.mode==='casual'&&<span className="ea-stat-pill">
+        <svg className="ea-stat-flame" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
+        Streak {view.streak??0}
+      </span>}
+      {view?.rules?.mode==='casual'&&view.card&&<span className="ea-stat-pill ea-stat-card">{cardLabels[view.card]||view.card}</span>}
+      {q&&phase!=='results'&&<span className={'ea-timer-pill'+(phase==='paused'?' is-paused':remaining<=5?' is-urgent':'')} role={phase==='paused'?'status':undefined}>
+        {phase==='paused'?<>
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>
+          Paused · {remaining}s
+        </>:`${remaining}s${view.freezeMs?' (-5s)':''}`}
+      </span>}
+    </div>
+  </div>
+
+  {view?.cardNotice&&<p className="ea-card-notice" role="status">{view.cardNotice}</p>}
+  {view?.eliminated&&phase!=='results'&&<p className="ea-card-notice" role="status">Survival run ended — wait for final results.</p>}
+
+  <MysteryCardOverlay
+    pending={Boolean(view?.rules?.mode==='casual'&&view.rules.mystery&&view.mysteryPending&&phase!=='results')}
+    rivals={rivals}
+    busy={busy}
+    Pixel={Pixel}
+    onActivate={activateMystery}/>
+
+  {phase==='results'?(
+    <div className={'ea-stage-grid'+(showLeaderboard?' has-board':'')}>
+      <div className="ea-stage-main stack">
+        {view?.rules?.mode==='official'?(
+          <div className="ea-question-card stack">
+            <h2>{grade?.released?`${grade.score} / ${grade.maximum} points`:'Submission complete'}</h2>
+            <p>{grade?.released?'Your score is available.':'Your score is private until the host releases it.'}</p>
+          </div>
+        ):(
+          <div className="ea-question-card stack">
+            <h2>{view.score} / {view.maximum} points</h2>
+            <p>Quiz complete. Bonus-enabled rooms display a theoretical points cap.</p>
+            {best!==null&&<p>Personal best for these quiz settings: {best} points</p>}
+          </div>
+        )}
+        {handoutId&&<PlayerHandout key={handoutId} id={handoutId} base={base} token={assignment.token} savedQuiz={getSavedPractice(handoutId)} canSavePractice={canSavePractice} onPractice={onPractice} onSave={onSavePractice}/>}
+        <ChallengeForm base={base} assignment={assignment} view={view} closed={grade?.released||view?.sharedResults}/>
+      </div>
+      {showLeaderboard&&<div className="ea-stage-side">
+        <div className="ea-lb-card">
+          <div className="ea-lb-head">
+            <svg className="ea-lb-trophy" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4z"/><path d="M6 6H3v2a3 3 0 0 0 3 3"/><path d="M18 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4"/><path d="M8 20h8"/></svg>
+            <strong>{view?.sharedResults?'Shared Leaderboard':'Final Leaderboard'}</strong>
+          </div>
+          <Rankings rows={ranking} Avatar={Avatar} currentPlayerId={assignment.player}/>
+        </div>
+      </div>}
+    </div>
+  ):q?(
+    <div className={'ea-stage-grid'+(showLeaderboard?' has-board':'')}>
+      <div className="ea-stage-main">
+        <div className={'ea-question-card'+(phase==='paused'?' is-paused':'')}>
+          <div className="ea-q-meta">
+            <span className="ea-pt-pill">+{q.points} pt{q.points===1?'':'s'}</span>
+            {phase==='paused'&&<span className="ea-paused-tag" role="status">Paused</span>}
+            {resumedNotice&&phase==='question'&&<span className="ea-resumed-tag" role="status">Resumed</span>}
+            {!view.answered&&phase!=='paused'&&(phase==='locked'||remaining===0)&&<span className="ea-paused-tag" role="status">Time’s up</span>}
+          </div>
+          <h2>{q.text}</h2>
+          {q.image&&<img className="ea-question-image" src={q.image} alt="Question image"/>}
+          {q.audio&&<audio controls preload="metadata" src={q.audio}/>}
+          <div className={'ea-answers-wrap'+(phase==='paused'?' is-paused':'')}>
+            <AnswerControls key={view.stage} q={q} answer={view.answer} solution={view.solution} official={view.rules?.mode==='official'} disabled={busy||!connected||view.answered||view.eliminated||phase!=='question'||remaining===0} submit={submit}/>
+          </div>
+        </div>
+      </div>
+      {showLeaderboard&&<div className="ea-stage-side">
+        <div className="ea-lb-card">
+          <div className="ea-lb-head">
+            <svg className="ea-lb-trophy" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0V4z"/><path d="M6 6H3v2a3 3 0 0 0 3 3"/><path d="M18 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4"/><path d="M8 20h8"/></svg>
+            <strong>Leaderboard</strong>
+          </div>
+          <Rankings rows={ranking} Avatar={Avatar} currentPlayerId={assignment.player}/>
+        </div>
+      </div>}
+    </div>
+  ):(
+    <div className="ea-question-card ea-waiting-card stack">
+      <h2>{view?.title||'Connecting to room…'}</h2>
+      <p>Waiting for the host to start the game.</p>
+    </div>
+  )}
+  {error&&<p role="alert" className="ea-error">{error}</p>}
+</section>}
 
 function PlayerHandout({id, base, token, savedQuiz, canSavePractice = true, onPractice, onSave}) {
   const prepared = useRef(null);

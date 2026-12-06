@@ -17,7 +17,13 @@ test('casual rules, leaderboard privacy and survival', {timeout:90000},async t=>
  const ca=await ok(base+'/join',{code:casual.code,player:player(),name:'Alice',node:'A'}),
    cb=await ok(base+'/join',{code:casual.code,player:player(),name:'Bob',node:'B'}),
    sa=await ok(base+'/join',{code:survival.code,player:player(),name:'Sam',node:'C'});
- for(let stage=0;stage<4;stage++){const starts=await Promise.all([casual,survival].map(r=>ok(base+'/host/advance',{code:r.code,hostToken:r.hostToken})));await wait(Math.max(...starts.map(s=>s.start))-Date.now()+100);
+ const host = ({code, hostToken}) => ({code, hostToken});
+ const waitForStage = (room, stage) => until(async () => {
+   const state = await ok(base + '/host/state', host(room));
+   return state.stage === stage && state.phase === 'question' && state;
+ });
+ await Promise.all([casual,survival].map(r => ok(base+'/host/advance', host(r))));
+ for(let stage=0;stage<4;stage++){const starts=await Promise.all([casual,survival].map(r=>waitForStage(r,stage)));
  const cv=await ok(ca.url+'/player/answer',{token:ca.token,stage,answer:0});assert.equal(cv.streak,stage+1);
  await ok(cb.url+'/player/answer',{token:cb.token,stage,answer:0});
  if(stage===2){
@@ -30,7 +36,7 @@ test('casual rules, leaderboard privacy and survival', {timeout:90000},async t=>
  }
  if(stage===3)assert(cv.answer.points>28&&cv.answer.points<=40);
  assert.deepEqual((await ok(base+'/leaderboard?room='+casual.code)).leaderboard,[]);
- if(stage<3){const sv=await ok(sa.url+'/player/answer',{token:sa.token,stage,answer:1});assert.equal(sv.lives,2-stage);if(stage===2)assert(sv.eliminated)}else{assert.equal((await req(sa.url+'/player/answer',{token:sa.token,stage,answer:0})).status,409)}await wait(Math.max(0,Math.max(...starts.map(s=>s.end))-Date.now()+100))}
+ if(stage<3){const sv=await ok(sa.url+'/player/answer',{token:sa.token,stage,answer:1});assert.equal(sv.lives,2-stage);if(stage===2)assert(sv.eliminated)}else{assert.equal((await req(sa.url+'/player/answer',{token:sa.token,stage,answer:0})).status,409);await wait(Math.max(0,Math.max(...starts.map(s=>s.end))-Date.now()+100))}}
  await Promise.all([casual,survival].map(r=>ok(base+'/host/advance',{code:r.code,hostToken:r.hostToken})));
  // Host sharing of casual scores reveals hidden leaderboard
  assert.deepEqual((await ok(base+'/leaderboard?room='+casual.code)).leaderboard,[]);
@@ -47,14 +53,13 @@ test('casual rules, leaderboard privacy and survival', {timeout:90000},async t=>
  const p2=await ok(base+'/join',{code:pvpRoom.code,player:player(),name:'Cara',node:'B'});
  const p3=await ok(base+'/join',{code:pvpRoom.code,player:player(),name:'Dave',node:'C'});
  const p4=await ok(base+'/join',{code:pvpRoom.code,player:player(),name:'Eve',node:'A'});
+ await ok(base+'/host/advance', host(pvpRoom));
  for(let stage=0;stage<3;stage++){
-   const st=await ok(base+'/host/advance',{code:pvpRoom.code,hostToken:pvpRoom.hostToken});
-   await wait(st.start-Date.now()+100);
+   await waitForStage(pvpRoom,stage);
    await ok(p1.url+'/player/answer',{token:p1.token,stage,answer:0});
    await ok(p2.url+'/player/answer',{token:p2.token,stage,answer:0});
    await ok(p3.url+'/player/answer',{token:p3.token,stage,answer:0});
    await ok(p4.url+'/player/answer',{token:p4.token,stage,answer:0});
-   if(stage<2)await wait(Math.max(0,st.end-Date.now()+100));
  }
  // Wait for sync so central knows all players' scores
  await until(async()=>{const lb=await ok(base+'/leaderboard?room='+pvpRoom.code);return lb.leaderboard.length===4&&lb.leaderboard.every(x=>x.score>0)});
@@ -70,10 +75,7 @@ test('casual rules, leaderboard privacy and survival', {timeout:90000},async t=>
  // Eve uses Time Freeze (-5s) on Cara for stage 3
  const eveFreeze=await ok(base+'/player/mystery',{token:p4.token,card:'freeze',target:p2.player});
  assert.equal(eveFreeze.blocked,false);
- const st2=await ok(base+'/host/state',{code:pvpRoom.code,hostToken:pvpRoom.hostToken});
- await wait(Math.max(0,st2.end-Date.now()+100));
- const st3=await ok(base+'/host/advance',{code:pvpRoom.code,hostToken:pvpRoom.hostToken});
- await wait(st3.start-Date.now()+100);
+ const st3=await waitForStage(pvpRoom,3);
  const caraView=await ok(p2.url+'/player/state',{token:p2.token});
  assert.equal(caraView.freezeMs,5000);
  // Wait 2.3s into a 7s question -> past Cara's frozen 2s window (7s - 5s = 2s), while Alice can still answer

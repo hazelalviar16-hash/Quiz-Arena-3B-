@@ -69,10 +69,11 @@ export function RoomShare({code, entryUrl, link, qr, localOnly}) {
   </section>;
 }
 
-function playerCharacter(id) {
+export function playerCharacter(id) {
+  const safe = String(id || '00');
   return Object.fromEntries(manifest.layerOrder.map((layer, index) => {
     const choices = manifest.layers[layer];
-    const seed = Number.parseInt(id.slice(index * 2, index * 2 + 2), 16) || 0;
+    const seed = Number.parseInt(safe.slice(index * 2, index * 2 + 2), 16) || (safe.charCodeAt(index % safe.length) || 0);
     return [layer, choices[seed % choices.length].id];
   }));
 }
@@ -134,7 +135,10 @@ export function HostRound({view, now, busy, onAdvance, onPause}) {
   const seconds = Math.max(0, Math.ceil(((phase === 'starting' ? start : end) - (pauseAt || now)) / 1000));
   const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   const question = view.questions?.[stage];
-  const status = {starting:'Get ready', question:'In play', locked:'Time’s up', paused:'Paused'}[phase];
+  const isLastQuestion = stage + 1 === total;
+  const isQuestionOpen = phase === 'question' && seconds > 0;
+  const displayPhase = phase === 'question' && !isQuestionOpen ? 'locked' : phase;
+  const status = {starting:'Get ready', question:'In play', locked:isLastQuestion ? 'Time’s up' : 'Waiting for the next question…', paused:'Paused'}[displayPhase];
 
   return <section className="host-lobby-round" aria-label="Session control">
     <div className="host-lobby-question">
@@ -149,10 +153,10 @@ export function HostRound({view, now, busy, onAdvance, onPause}) {
     <div className="host-lobby-clock">
       <p className="host-lobby-time" aria-label={'Time remaining ' + time}>{time}</p>
       <p role="status">{status}</p>
-      {(phase === 'question' || phase === 'paused') && <button type="button" className="host-lobby-secondary"
+      {(isQuestionOpen || phase === 'paused') && <button type="button" className="host-lobby-secondary"
         disabled={busy} onClick={onPause}>{phase === 'paused' ? 'Resume quiz' : 'Pause quiz'}</button>}
-      {phase === 'locked' && <button type="button" className="host-lobby-primary" disabled={busy} onClick={onAdvance}>
-        {stage + 1 === total ? 'Finish game' : 'Next question'} <span aria-hidden="true">→</span>
+      {phase === 'locked' && isLastQuestion && <button type="button" className="host-lobby-primary" disabled={busy} onClick={onAdvance}>
+        Finish game <span aria-hidden="true">→</span>
       </button>}
     </div>
   </section>;

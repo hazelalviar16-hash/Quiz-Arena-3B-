@@ -13,6 +13,41 @@ test('distributed room, all question types, affinity, timing, cache, recovery an
  async function stop(i){const c=processes.get(i);if(!c||c.exitCode!==null||c.signalCode!==null)return;await new Promise(r=>{c.once('exit',r);c.kill()});processes.delete(i)}
  t.after(async()=>{await Promise.all([...processes.keys()].map(stop));fs.rmSync(dir,{recursive:true,force:true})});for(let i=0;i<4;i++)start(i);await Promise.all([base,...nodes.map(n=>n.url)].map(url=>until(()=>ok(url+'/health'))));
  const question=(type,choices,answer,text)=>[text,choices,answer,{type,time:8,points:10}];
+ const timedQuiz = {
+   title: 'Automatic advance',
+   questions: ['First question', 'Final question'].map(text => [text, ['A', 'B'], 0, {time:5}]),
+ };
+ const timingRoom = await ok(base + '/rooms', {quiz:timedQuiz});
+ const timingHost = {code:timingRoom.code, hostToken:timingRoom.hostToken};
+ const timingPlayer = await ok(base + '/join', {code:timingRoom.code, player:player(), name:'Timer player', node:'A'});
+ const playerState = () => ok(timingPlayer.url + '/player/state', {token:timingPlayer.token});
+ const firstRound = await ok(base + '/host/advance', {...timingHost, stage:-1});
+ await wait(firstRound.start - Date.now() + 100);
+ await ok(base + '/host/pause', timingHost);
+ await wait(firstRound.end - Date.now() + 100);
+ const held = await playerState();
+ assert.equal(held.stage, 0);
+ assert.equal(held.phase, 'paused');
+ const resumedRound = await ok(base + '/host/pause', timingHost);
+ await stop(0);
+ await stop(2);
+ await wait(resumedRound.end - Date.now() + 100);
+ start(0);
+ await until(() => ok(base + '/health'));
+ assert.equal((await ok(base + '/host/state', timingHost)).phase, 'locked');
+ start(2);
+ const finalRound = await until(async () => {
+   const state = await playerState();
+   return state.stage === 1 && state.phase === 'question' && state;
+ });
+ assert.equal(finalRound.question.text, 'Final question');
+ assert.equal(finalRound.end - finalRound.start, 5000);
+ assert.equal((await ok(base + '/host/advance', {...timingHost, stage:0})).stage, 1);
+ await wait(finalRound.end - Date.now() + 150);
+ assert.equal((await playerState()).phase, 'locked');
+ assert.equal((await ok(base + '/host/advance', {...timingHost, stage:1})).phase, 'results');
+ console.log('PASS: automatic advance honors pause, recovers on restart, and leaves final completion to the host');
+
  const tests=[{q:question('mc',['A','B','C','D'],1,'Choose B'),a:1},{q:question('ms',['A','B','C','D'],[0,2],'Choose A and C'),a:[0,2]},{q:question('tf',['True','False'],0,'True statement'),a:0},{q:question('id',['Manila','City of Manila'],0,'Capital of the Philippines'),a:'  MANILA '},{q:question('seq',['First','Second','Third','Fourth'],0,'Arrange in order'),a:null}];
  const cover='data:image/png;base64,AA==', questionImage='data:image/webp;base64,AQ==',
    answerImage='data:image/jpeg;base64,Ag==', audio='data:audio/wav;base64,Aw==';
