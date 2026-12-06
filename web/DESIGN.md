@@ -1,5 +1,9 @@
 # Quiz Arena web design
 
+## Account entry
+
+Center a compact split panel over a warm spotlight and faded checkerboard floor. Place the pixel wordmark and account form on the left and the burgundy arcade illustration on the right. Cap the desktop card at 1120 pixels wide and keep the frame, artwork, and account switcher in place when moving between Log in and Sign up. The active option and the primary submit button use gold. Keep Continue as guest and its helper text below the login form, with local player and administrator setup links shown when available. On phones, show the form in a single column and hide the decorative artwork.
+
 ## Multiplayer
 
 Place Join and Host Game side by side on desktop and stack them on phones. Use the standalone, high-resolution mint flag and gold arcade scenes. Keep the illustration divider, action title, and arrow aligned across both cards. Each card is a single interactive target.

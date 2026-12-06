@@ -1,15 +1,352 @@
 'use client';
-import {useState} from 'react';
-import M from './manifest.json';
+
+import {useEffect, useRef, useState} from 'react';
 import glyphs from './glyphs';
+import {
+  ACCOUNTS_STORAGE_KEY,
+  AUDIT_STORAGE_KEY,
+  POLICY_STORAGE_KEY,
+  appendAuditEntry,
+  guestSessionUser,
+  hasActiveAdmin,
+  normalizeAccounts,
+  normalizePolicy,
+  sessionUserFromAccount,
+} from './AccessControl.mjs';
+import {isSupabaseConfigured} from './SupabaseClient';
+import {
+  loadCloudAccessPolicy,
+  recordCloudAuditLog,
+  signInWithSupabase,
+  signUpWithSupabase,
+} from './SupabaseSync';
 import './arcade-entry.css';
-const key='qa-retro3-demo-accounts';
-const getAccounts=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
-const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
-async function digest(password,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:210000},k,256));}
-function Mark({text}){let x=0;const rects=[];for(const ch of text){const rows=glyphs[ch]?.split('/');if(!rows){x+=4;continue;}rows.forEach((r,y)=>Array.from(r).forEach((v,i)=>{if(v==='1')rects.push(<rect key={`${x+i}-${y}`} x={x+i} y={y} width="1" height="1"/>)}));x+=rows[0].length+1;}return <svg viewBox={`0 0 ${x} 7`} fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">{rects}</svg>}
-function Sprite({register}){const selected={outfit:register?3:0,accessory:2,hair:0,face:0,skin:0};return <div className="qa3-sprite">{M.layerOrder.filter(k=>k!=='background').map(k=><img key={k} src={'/'+(M.layers[k][selected[k]||0]||M.layers[k][0]).src} alt=""/>)}</div>}
-export default function ArcadeEntry({dark,onEnter}){const [register,setRegister]=useState(false),[name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[visible,setVisible]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[legacy,setLegacy]=useState(false);
-function switchMode(v){setRegister(v);setLegacy(false);setError('');setPassword('');setConfirm('');setVisible(false)}
-async function submit(e){e.preventDefault();setError('');if(legacy){if(name.trim())onEnter(name.trim());return}const address=email.trim().toLowerCase();if(register&&(!name.trim()||password.length<8||password!==confirm)){setError('Enter a player name and matching passwords of at least 8 characters.');return}setBusy(true);try{const accounts=getAccounts();const existing=accounts.find(a=>a.email===address);if(register){if(existing){setError('An account already exists on this browser. Log in instead.');return}const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)));const hash=await digest(password,salt);localStorage.setItem(key,JSON.stringify([...accounts,{name:name.trim(),email:address,salt,hash}]));onEnter(name.trim());}else{if(!existing||await digest(password,existing.salt)!==existing.hash){setError('Email or password does not match a local account.');return}onEnter(existing.name)}}catch{setError('Local account access is unavailable. You can continue as guest.')}finally{setBusy(false)}}
-return <main className={'qa3-entry '+(register?'qa3-new':'qa3-return')}><div className="qa3-floor" aria-hidden="true"/><div className="qa3-brand"><img src="/assets/brand/app-icon.png" alt=""/><div role="img" aria-label="Quiz Arena"><Mark text="QUIZ ARENA"/></div></div><div className="qa3-stage"><div className="qa3-side" aria-hidden="true"><div className="qa3-flag"><Mark text={register?'NEW':'PLAY'}/><img src="/assets/illustrations/trophy.png" alt=""/></div><Sprite register={register}/><div className="qa3-platform"/></div><section className="qa3-cab" aria-labelledby="qa3-heading"><div className="qa3-marquee"><span className="qa3-bulb"/><div><h1 id="qa3-heading">{register?'New Player':'Player Login'}</h1><p>{register?'Your adventure starts here.':'Welcome back!'}</p></div><span className="qa3-bulb"/></div><div className="qa3-form-panel"><div className="qa3-tabs" aria-label="Account access"><button type="button" disabled={busy} aria-pressed={!register} onClick={()=>switchMode(false)}>LOG IN</button><button type="button" disabled={busy} aria-pressed={register} onClick={()=>switchMode(true)}>SIGN UP</button></div><form onSubmit={submit} className="qa3-form">{(register||legacy)&&<label>Player name<input required maxLength={30} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your player name"/></label>}{!legacy&&<><label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your email"/></label><label>Password<span className="qa3-password"><input required type={visible?'text':'password'} minLength={register?8:undefined} autoComplete={register?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={register?'At least 8 characters':'Enter your password'}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Hide passwords':'Show passwords'}>{visible?'Hide':'Show'}</button></span></label>{register&&<label>Confirm password<input required type={visible?'text':'password'} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} placeholder="Repeat your password"/></label>}</>}{error&&<p className="qa3-error" role="alert">{error}</p>}<button type="submit" className="qa3-start" disabled={busy}>{busy?'PLEASE WAIT':register?'CREATE ACCOUNT':legacy?'CONTINUE':'LOG IN'} <span aria-hidden="true">→</span></button></form>{!register?<><div className="qa3-or">OR</div><button className="qa3-guest" type="button" disabled={busy} onClick={()=>onEnter('Guest')}>CONTINUE AS GUEST</button><button type="button" className="qa3-textlink" disabled={busy} onClick={()=>{setLegacy(v=>!v);setError('')}}>{legacy?'Use email login':'Use existing local player name'}</button></>:<p className="qa3-switch">Already registered? <button type="button" className="qa3-textlink" onClick={()=>switchMode(false)}>Log in</button></p>}<small className="qa3-local">Local accounts only · Data stays in this browser</small></div><div className="qa3-deck" aria-hidden="true"><span className="qa3-joystick"/><span className="qa3-check"/><span className="qa3-button"/><span className="qa3-button red"/></div></section><div className="qa3-side" aria-hidden="true"><div className="qa3-flag"><Mark text={register?'START':'WIN'}/><img src="/assets/illustrations/solo.png" alt=""/></div><img className="qa3-machine" src="/assets/illustrations/arcade-machine.png" alt=""/><div className="qa3-platform"/></div></div></main>}
+
+const entryModes = {
+  login: {title: 'Welcome back', submit: 'Log in'},
+  register: {title: 'Create an account', submit: 'Create account'},
+  adminSetup: {title: 'Set up first administrator', submit: 'Create administrator'},
+  local: {title: 'Use a local player name', submit: 'Continue'},
+};
+
+function getAccounts() {
+  try {
+    return normalizeAccounts(JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || '[]'));
+  } catch {
+    return [];
+  }
+}
+
+function getPolicy() {
+  try {
+    return normalizePolicy(JSON.parse(localStorage.getItem(POLICY_STORAGE_KEY) || 'null'));
+  } catch {
+    return normalizePolicy(null);
+  }
+}
+
+function recordAudit(event) {
+  try {
+    const current = JSON.parse(localStorage.getItem(AUDIT_STORAGE_KEY) || '[]');
+    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(appendAuditEntry(current, event)));
+  } catch {}
+}
+
+export async function digestPassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bytes = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', hash: 'SHA-256', salt: new Uint8Array(salt), iterations: 210000,
+  }, key, 256);
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function Mark({text}) {
+  let x = 0;
+  const pixels = [];
+  for (const character of text) {
+    const rows = glyphs[character]?.split('/');
+    if (!rows) {
+      x += 4;
+      continue;
+    }
+    rows.forEach((row, y) => Array.from(row).forEach((pixel, offset) => {
+      if (pixel === '1') pixels.push(<rect key={`${x + offset}:${y}`} x={x + offset} y={y} width="1" height="1"/>);
+    }));
+    x += rows[0].length + 1;
+  }
+  return <svg viewBox={`0 0 ${x} 7`} fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">{pixels}</svg>;
+}
+
+export default function ArcadeEntry({onEnter}) {
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [adminExists, setAdminExists] = useState(true);
+  const [policy, setPolicy] = useState(() => normalizePolicy(null));
+  const title = useRef(null);
+  const previousMode = useRef(mode);
+  const register = mode === 'register';
+  const adminSetup = mode === 'adminSetup';
+  const creatingAccount = register || adminSetup;
+  const localPlayer = mode === 'local';
+  const showAccountModes = (mode === 'login' || register) && policy.allowSelfRegistration;
+
+  useEffect(() => {
+    const accounts = getAccounts();
+    setAdminExists(hasActiveAdmin(accounts));
+    setPolicy(getPolicy());
+    if (isSupabaseConfigured) {
+      loadCloudAccessPolicy().then(cloudPolicy => {
+        if (cloudPolicy) {
+          setPolicy(cloudPolicy);
+          try { localStorage.setItem(POLICY_STORAGE_KEY, JSON.stringify(cloudPolicy)); } catch {}
+        }
+      }).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode !== previousMode.current) {
+      const switchingAccountModes = (mode === 'login' || mode === 'register') &&
+        (previousMode.current === 'login' || previousMode.current === 'register');
+      title.current?.focus({preventScroll: switchingAccountModes});
+      previousMode.current = mode;
+    }
+  }, [mode]);
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError('');
+    setInfo('');
+    setPassword('');
+    setConfirmation('');
+    setVisible(false);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setInfo('');
+    const currentPolicy = getPolicy();
+    setPolicy(currentPolicy);
+    const playerName = name.trim();
+
+    if (localPlayer) {
+      if (!currentPolicy.allowGuestEntry) {
+        setError('Guest and local-only entry are disabled by an administrator.');
+        return;
+      }
+      if (playerName) onEnter(guestSessionUser(playerName));
+      return;
+    }
+
+    const address = email.trim().toLowerCase();
+    if (creatingAccount && (!playerName || password.length < 8 || password !== confirmation)) {
+      setError('Enter a display name and matching passwords of at least 8 characters.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const accounts = getAccounts();
+      const adminPresent = hasActiveAdmin(accounts);
+      setAdminExists(adminPresent);
+      const existing = accounts.find(account => account.email === address);
+
+      if (adminSetup) {
+        if (adminPresent) {
+          setError('An administrator account already exists. Log in or ask an administrator for access.');
+          setMode('login');
+          return;
+        }
+        if (existing) {
+          setError('An account with this email already exists on this browser. Log in instead.');
+          return;
+        }
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await digestPassword(password, salt);
+        const now = new Date().toISOString();
+        const created = {
+          id: globalThis.crypto?.randomUUID?.() || `admin-${Date.now()}`,
+          name: playerName,
+          email: address,
+          salt,
+          hash,
+          role: 'admin',
+          status: 'active',
+          permissions: {},
+          createdAt: now,
+          lastLoginAt: now,
+        };
+        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify([...accounts, created]));
+        recordAudit({actor: address, action: 'admin_bootstrap', target: address, detail: 'Initial administrator account created'});
+        onEnter(sessionUserFromAccount(created));
+      } else if (register) {
+        if (!currentPolicy.allowSelfRegistration) {
+          recordAudit({actor: address || 'Visitor', action: 'register_blocked', target: address, detail: 'Self-registration disabled by policy'});
+          setError('Account registration is currently disabled by an administrator.');
+          return;
+        }
+        if (isSupabaseConfigured) {
+          const result = await signUpWithSupabase(playerName, address, password);
+          if (result.needsEmailConfirmation) {
+            setInfo('Account created in Supabase! Check your email inbox to confirm your address, then log in.');
+            setMode('login');
+            setPassword('');
+            setConfirmation('');
+            return;
+          }
+          if (result.user) {
+            await recordCloudAuditLog({actorId: result.user.id, actorLabel: address, action: 'account_registered', target: address, detail: `Role: ${result.user.role}`});
+            onEnter(result.user);
+            return;
+          }
+        }
+        if (existing) {
+          setError('An account already exists on this browser. Log in instead.');
+          return;
+        }
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await digestPassword(password, salt);
+        const now = new Date().toISOString();
+        const created = {
+          id: globalThis.crypto?.randomUUID?.() || `acct-${Date.now()}`,
+          name: playerName,
+          email: address,
+          salt,
+          hash,
+          role: currentPolicy.defaultNewRole,
+          status: 'active',
+          permissions: {},
+          createdAt: now,
+          lastLoginAt: now,
+        };
+        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify([...accounts, created]));
+        recordAudit({actor: address, action: 'account_registered', target: address, detail: `Role: ${created.role}`});
+        onEnter(sessionUserFromAccount(created));
+      } else {
+        if (isSupabaseConfigured) {
+          try {
+            const cloudUser = await signInWithSupabase(address, password);
+            await recordCloudAuditLog({actorId: cloudUser.id, actorLabel: address, action: 'login_success', target: address, detail: `Signed in as ${cloudUser.role}`});
+            onEnter(cloudUser);
+            return;
+          } catch (cloudErr) {
+            if (!existing) {
+              recordAudit({actor: address || 'Unknown', action: 'login_failed', target: address, detail: cloudErr.message || 'Supabase login failed'});
+              setError(cloudErr.message || 'Email or password is incorrect.');
+              return;
+            }
+          }
+        }
+        if (!existing || await digestPassword(password, existing.salt) !== existing.hash) {
+          recordAudit({actor: address || 'Unknown', action: 'login_failed', target: address, detail: 'Invalid credentials'});
+          setError('Email or password does not match a local account.');
+          return;
+        }
+        if (existing.status === 'suspended') {
+          recordAudit({actor: address, action: 'login_blocked', target: address, detail: 'Suspended account attempted sign in'});
+          setError('This account has been suspended by an administrator.');
+          return;
+        }
+        const now = new Date().toISOString();
+        const updated = {...existing, lastLoginAt: now};
+        localStorage.setItem(
+          ACCOUNTS_STORAGE_KEY,
+          JSON.stringify(accounts.map(account => account.id === existing.id ? updated : account)),
+        );
+        recordAudit({actor: address, action: 'login_success', target: address, detail: `Signed in as ${updated.role}`});
+        onEnter(sessionUserFromAccount(updated));
+      }
+    } catch (err) {
+      setError(err?.message || 'Account access is unavailable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="qa3-entry">
+    <section className="qa3-cab" data-account-modes={showAccountModes || undefined} aria-labelledby="qa3-heading">
+      <div className="qa3-form-panel">
+        <header className="qa3-header">
+          <h1 className="qa3-brand" id="qa3-heading" aria-label="Quiz Arena">
+            <img src="/assets/brand/app-icon.png" alt="" width="44" height="44"/>
+            <Mark text="QUIZ ARENA"/>
+          </h1>
+          <h2 className="qa3-form-title" data-mode={mode} ref={title} tabIndex={-1}>{entryModes[mode].title}</h2>
+        </header>
+        {showAccountModes && <div className="qa3-account-modes" role="group" aria-label="Account options">
+          <button type="button" aria-pressed={mode === 'login'} disabled={busy}
+            onClick={() => { if (register) switchMode('login'); }}>Log in</button>
+          <button type="button" aria-pressed={register} disabled={busy}
+            onClick={() => { if (!register) switchMode('register'); }}>Sign up</button>
+        </div>}
+        {adminSetup && <p className="qa3-policy-note">No administrator exists on this browser yet. Create the first Administrator account to manage users and access policies.</p>}
+        <form onSubmit={submit} className="qa3-form" aria-busy={busy}>
+          {(creatingAccount || localPlayer) && <label>
+            {adminSetup ? 'Administrator name' : 'Player name'}
+            <input name="playerName" required maxLength={30} autoComplete="nickname" disabled={busy}
+              value={name} onChange={event => setName(event.target.value)}/>
+          </label>}
+          {!localPlayer && <>
+            <label>
+              Email address
+              <input name="email" required type="email" autoComplete="email" placeholder="Enter your email" disabled={busy}
+                value={email} onChange={event => setEmail(event.target.value)}/>
+            </label>
+            <div className="qa3-password-field">
+              <label htmlFor="qa3-password">Password</label>
+              <div className="qa3-password">
+                <input id="qa3-password" name="password" required type={visible ? 'text' : 'password'}
+                  minLength={creatingAccount ? 8 : undefined} autoComplete={creatingAccount ? 'new-password' : 'current-password'}
+                  placeholder={creatingAccount ? 'At least 8 characters' : 'Enter your password'} disabled={busy}
+                  value={password} onChange={event => setPassword(event.target.value)}/>
+                <button type="button" disabled={busy} onClick={() => setVisible(value => !value)}
+                  aria-label={visible ? 'Hide password' : 'Show password'}
+                  aria-controls={creatingAccount ? 'qa3-password qa3-confirm-password' : 'qa3-password'}>
+                  {visible ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+            {creatingAccount && <label>
+              Confirm password
+              <input id="qa3-confirm-password" name="confirmPassword" required type={visible ? 'text' : 'password'}
+                autoComplete="new-password" disabled={busy} value={confirmation}
+                onChange={event => setConfirmation(event.target.value)}/>
+            </label>}
+          </>}
+          {info && <p className="qa3-policy-note" role="status">{info}</p>}
+          {error && <p className="qa3-error" role="alert">{error}</p>}
+          <button type="submit" className="qa3-start" disabled={busy}>
+            {busy ? 'Please wait…' : entryModes[mode].submit}
+            {!busy && mode === 'login' && <span aria-hidden="true"> →</span>}
+          </button>
+        </form>
+        {!creatingAccount && policy.allowGuestEntry && <div className="qa3-guest-entry">
+          <button className="qa3-guest" type="button" disabled={busy} aria-describedby="qa3-guest-hint"
+            onClick={() => {
+              recordAudit({actor: 'Guest', action: 'guest_entry', target: 'Guest', detail: 'Continued as guest'});
+              onEnter(guestSessionUser('Guest'));
+            }}>Continue as guest</button>
+          <p id="qa3-guest-hint">Start playing without an account.</p>
+        </div>}
+        {!creatingAccount && !policy.allowGuestEntry && <p className="qa3-policy-note">Guest access is disabled by an administrator. Sign in with an account.</p>}
+        {mode === 'login' ? (policy.allowGuestEntry || !adminExists) &&
+          <div className="qa3-entry-links">
+            {policy.allowGuestEntry && <button className="qa3-textlink" type="button" disabled={busy} onClick={() => switchMode('local')}>Use a local player name</button>}
+            {!adminExists && <button className="qa3-textlink qa3-admin-setup-link" type="button" disabled={busy} onClick={() => switchMode('adminSetup')}>Set up first administrator account</button>}
+          </div> : !showAccountModes && <button className="qa3-textlink" type="button" disabled={busy}
+            onClick={() => switchMode('login')}>Back to log in</button>}
+        {(mode === 'login' || register) && <p className="qa3-account-note">{isSupabaseConfigured ? 'Connected to Supabase Auth & Postgres.' : 'Accounts are saved in this browser.'}</p>}
+      </div>
+      <div className="qa3-entry-art" aria-hidden="true"/>
+    </section>
+  </main>;
+}

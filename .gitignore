@@ -3,6 +3,7 @@ node_modules/
 
 # Generated files and caches
 .next/
+.next-dev/
 .expo/
 .turbo/
 dist/

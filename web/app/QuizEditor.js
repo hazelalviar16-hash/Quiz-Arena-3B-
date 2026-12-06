@@ -5,6 +5,7 @@ import NavIconButton from './NavIconButton';
 import {Photo, Upload} from './QuizMedia';
 import {QuizAudio, AudioUpload} from './QuizAudio';
 import {types, kind, keys, valid, changeType, points} from './QuestionTypes';
+import {QUIZ_STATUS_LABELS, quizStatus} from './AccessControl.mjs';
 
 const timePresets = [10, 20, 30, 60, 90, 120];
 const pointPresets = [0, 1, 2, 5, 10, 20];
@@ -76,7 +77,7 @@ function NumberSetting({label, value, unit, presets, min, max, fallback, onChang
 
 const answerText = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
-export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSave, libraryEdit, backLabel, onPractice, hostProgress, solo = false, dark = false}) {
+export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSave, onSubmitApproval, onPublish, canPublish = false, canApprove = false, quizType = null, libraryEdit, backLabel, onPractice, hostProgress, solo = false, dark = false}) {
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState(null);
@@ -200,6 +201,14 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
                 <Upload compact id={draft.coverImage} label="Add cover"
                   onChange={coverImage => setDraft(current => ({...current, coverImage}))}/>
               </div>
+              {!solo && <>
+                <label className="qe-field">
+                  <input type="checkbox" checked={draft.allowPracticeCopy !== false}
+                    onChange={event => setDraft(current => ({...current, allowPracticeCopy: event.target.checked}))}/>
+                  <span>Allow players to save a separate practice copy</span>
+                </label>
+                {draft.status && <p className="qe-field"><small>Status: <strong>{QUIZ_STATUS_LABELS[quizStatus(draft)]}</strong>{draft.reviewNote ? ` — ${draft.reviewNote}` : ''}</small></p>}
+              </>}
               {solo && ['subject', 'folder'].map(field => (
                 <label className="qe-field" key={field}>
                   {field === 'subject' ? 'Subject' : 'Folder'}
@@ -216,9 +225,19 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
             </div>
           </details>
         </div>
-        <p className="qe-autosave"><EditorIcon name="check"/> Draft autosaves on this device</p>
+        <p className="qe-autosave"><EditorIcon name="check"/> Draft autosaves on this device{!solo && (draft.quizType || quizType) ? ` · ${(draft.quizType || quizType) === 'official' ? 'Official' : 'Casual'}` : ''}</p>
         <div className="qe-header-actions">
           {onPractice && <button type="button" className="qe-button qe-practice" onClick={() => finish(onPractice)}>Save &amp; practice</button>}
+          {!solo && onSubmitApproval && !(canApprove && canPublish) && (
+            <button type="button" className="qe-button" onClick={() => finish(onSubmitApproval)}>
+              Submit for approval
+            </button>
+          )}
+          {!solo && onPublish && canPublish && (canApprove || quizStatus(draft) === 'approved') && (
+            <button type="button" className="qe-button" onClick={() => finish(onPublish)}>
+              Save &amp; publish
+            </button>
+          )}
           <button type="button" className="qe-button" aria-pressed={preview}
             onClick={() => setPreview(value => !value)}>{preview ? 'Return to editor' : solo ? 'Preview quiz' : 'Preview'}</button>
           <button type="button" className="qe-button qe-primary" onClick={() => finish(onSave)}>
