@@ -13,10 +13,12 @@ const casualOptions = [
   ['mystery', 'Mystery Cards', 'Assign card effects during play.'],
 ];
 
-export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setModerators, onBack, onCreate, backLabel}) {
+export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setModerators, onBack, onCreate, backLabel, canOfficial = true}) {
   const [casualRules, setCasualRules] = useState({leaderboard: true, multiplier: false, survival: false, mystery: false});
+  const [allowPracticeCopy, setAllowPracticeCopy] = useState(quiz?.allowPracticeCopy !== false);
   const moderatorDialog = useRef(null);
-  const official = quizType === 'official';
+  const official = quizType === 'official' && canOfficial;
+  const effectiveMode = official ? 'official' : 'casual';
   const duration = quiz.questions.reduce((sum, question) => sum + (Number(question[3]?.time) || 20), 0);
   const minutes = Math.floor(duration / 60);
   const seconds = String(duration % 60).padStart(2, '0');
@@ -42,12 +44,12 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
         <div className="gs-rules-heading">
           <div>
             <h3>Quiz rules</h3>
-            <p>{official ? 'Fixed points. The host releases grades privately.' : '70% correctness · 30% speed'}</p>
+            <p>{official ? 'Fixed points. The host releases scores privately.' : '70% correctness · 30% speed'}</p>
           </div>
-          <button type="button" className="gs-secondary"
+          {(official || canOfficial) && <button type="button" className="gs-secondary"
             onClick={() => onQuizTypeChange(official ? 'casual' : 'official')}>
             Switch to {official ? 'Casual' : 'Official'}
-          </button>
+          </button>}
         </div>
         {!official && <div role="group" aria-label="Casual features" className="gs-options">
           {casualOptions.map(([key, label, hint]) => (
@@ -62,6 +64,12 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
             </label>
           ))}
         </div>}
+        <label className="gs-option" style={{marginTop: '10px'}}>
+          <span className="gs-option-copy"><strong>Allow separate practice copy</strong><small id="gs-rule-practice">Let players save a practice-only copy after the quiz.</small></span>
+          <input type="checkbox" role="switch" aria-label="Allow separate practice copy" aria-describedby="gs-rule-practice"
+            checked={allowPracticeCopy} onChange={event => setAllowPracticeCopy(event.target.checked)}/>
+          <span className="gs-switch" aria-hidden="true"/>
+        </label>
       </div>
     </div>
 
@@ -71,7 +79,7 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
         Moderator preview{moderators.length > 0 && ' (' + moderators.length + ')'}
       </button>
       <button type="button" className="green gs-create"
-        onClick={() => onCreate(official ? {mode: quizType} : {...casualRules, mode: quizType})}>
+        onClick={() => onCreate(official ? {mode: effectiveMode, allowPracticeCopy} : {...casualRules, mode: effectiveMode, allowPracticeCopy})}>
         Create game lobby <span aria-hidden="true">→</span>
       </button>
     </div>

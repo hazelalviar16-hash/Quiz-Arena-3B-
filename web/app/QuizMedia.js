@@ -2,6 +2,13 @@
 import {useState,useEffect,useRef} from 'react';
 function database(){return new Promise((resolve,reject)=>{const req=indexedDB.open('quiz-arena-media',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function access(mode,fn){const db=await database();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('images',mode);const req=fn(tx.objectStore('images'));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}
+export async function saveQuizImages(entries) {
+  if (entries.length) await access('readwrite', store => {
+    let request;
+    for (const [key, blob] of entries) request = store.put(blob, key);
+    return request;
+  });
+}
 export function Photo({id,className='',alt='Quiz image'}){const [url,setUrl]=useState('');useEffect(()=>{let active=true,object='';setUrl('');if(id)access('readonly',s=>s.get(id)).then(blob=>{if(active&&blob){object=URL.createObjectURL(blob);setUrl(object)}}).catch(()=>{});return()=>{active=false;if(object)URL.revokeObjectURL(object)}},[id]);return url?<img className={'quiz-photo '+className} src={url} alt={alt}/>:id?<small>Image unavailable on this device.</small>:null}
 export function Upload({id, onChange, compact = false, label, icon, imageFor}) {
   const [error, setError] = useState('');
