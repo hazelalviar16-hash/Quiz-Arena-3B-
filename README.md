@@ -2,6 +2,10 @@
 
 Clean consolidation of the six user-provided archives (not a reconstructed substitute). The current web application is the uploaded Phase 3 source, with the earlier Phase 2 multimedia/AI patch applied and a scoped cream/gold lobby revision. No legacy theme or generic HTML design prototype is used as the main app.
 
+## Team roster
+
+[View team members and course roles](docs/team/team-members.md).
+
 ## Folders
 - `web/` — main Arcade Deluxe Next.js app; all runtime pixel assets and character layers in `public/assets/`. Existing login, sidebar, Solo/Multiplayer, quiz editor, question types, points/timers and moderator preview retained. Audio and local AI draft UI added.
 - `mobile/` — original Expo app with Supabase integration, retained for mobile development; **not yet converted to Arcade Deluxe or integrated with edge**.

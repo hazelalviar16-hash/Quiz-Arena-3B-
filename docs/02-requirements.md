@@ -1,6 +1,6 @@
-# 02 — Business requirements (provisional until Gate 2 approval)
+# 02 — Business requirements 
 
-Source: Orientation p.10 (K1–K9), p.15 (F1–F5 and edge minimum), Build 1 p.12. F1 multimedia; F2 room code/QR; F3 timed scoring; F4 disputes; F5 analytics. E1 edge scoring/timestamping; E2 rate limiting; E3 caching; E4 100-player comparison. W01–W10 are defined in workflow. All floor and common requirements are mandatory. Additional edge mechanisms reflect the team's design. 24 Must, 1 Should.
+Traceability. Requirements reference the Orientation brief (p. 10 for K1–K9 and p. 15 for F1–F5 and the edge minimum) and the Build 1 brief (p. 12). Workflow IDs W01–W10 are defined in [01-workflow.md](01-workflow.md). The table contains 24 Must requirements and 1 Should requirement.
 
 | ID | Priority | Workflow | Coverage | Requirement | Business rule / acceptance |
 |---|---|---|---|---|---|
