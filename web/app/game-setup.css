@@ -188,7 +188,7 @@
 
 .gs-setup .gs-secondary:hover { border-color: var(--gs-border); background: var(--gs-tint); }
 .gs-footer { padding-top: 14px; border-top: 1px solid var(--gs-border); }
-.gs-setup .gs-create { min-height: 44px; padding-inline: clamp(12px, 2.8vw, 36px); margin-inline-start: auto; }
+.gs-setup .gs-create { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: clamp(12px, 2.8vw, 36px); margin-inline-start: auto; }
 
 .gs-setup :is(button, input):focus-visible {
   outline: 2px solid var(--gs-check-line);

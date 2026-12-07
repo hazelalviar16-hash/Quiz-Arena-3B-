@@ -12,15 +12,25 @@ Place Join and Host Game side by side on desktop and stack them on phones. Use t
 
 Use one compact panel with six digit boxes backed by a single room-code input. Keep the sidebar and account controls out of the entry view. QR scanning and player name editing open dialogs, and any join error appears beside the code field. The panel uses the Quiz Arena wordmark, gold trim, and yellow primary action in both themes.
 
+## How to play
+
+Keep the guide under Support in the sidebar. Arrange the joining, hosting, Solo Study, and scoring instructions on one continuous page. Use numbered steps and thin section dividers on the page background. Place the jump links beside the guide on desktop and above the article on narrow screens.
+
 ## Hosting a quiz
 
 Host Game opens with the same card layout as Multiplayer. Casual uses the mint controller artwork and Official uses the gold clipboard artwork. The selection carries through quiz preparation and can be revised in Game Setup. Hosting directly from the Library opens the same picker for the selected quiz.
 
 In Prepare quiz, show the selected quiz type beside the page title. Use the shared illustrated cards for Create manually and AI-assisted, with a compact shared panel below for Saved quizzes and Question bank.
 
+On the Saved Quizzes screen, use one full-width list container and place title search above it. Show the question count directly under each quiz title. Keep Host quiz visible as the primary action. Put the quieter Delete button beside it on removable rows and ask for confirmation.
+
 In AI-Assisted, offer PDF and topic as the two sources and keep manual editing available. The PDF flow uses a dialog with a local file picker, a grid of selectable page previews, and a selection summary. The page picker keeps its actions in the footer while previews scroll. The topic form places the topic and question options above the optional notes. On phones, keep the page's Back button and prioritize the controls.
 
 Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup places the illustrated quiz summary beside the scoring rules and Casual switches. Keep the optional moderator preview in a dialog. Create game lobby opens the lobby screen and starts room preparation immediately. Show the room code and QR when ready, or a retry action if preparation fails.
+
+### Host results
+
+Use the host header for the quiz title, player count, and node status. Place the leaderboard and submission count in the main column with score and practice sharing beside it. Keep the player-side rank, avatar, name, and score rows. Stack the panels on narrow screens. Use one table for per-question correct answers, missing submissions, and average response times. Open that table and the player answer grid through separate disclosures. Show grading for Official quizzes and challenge review when challenges exist.
 
 ## Quiz editor
 

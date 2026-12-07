@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import NavIconButton from './NavIconButton';
+import NavIconButton, {ArrowIcon} from './NavIconButton';
 import {Photo, Upload} from './QuizMedia';
 import {QuizAudio, AudioUpload} from './QuizAudio';
 import {types, kind, keys, valid, changeType, points} from './QuestionTypes';
@@ -228,20 +228,10 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
         <p className="qe-autosave"><EditorIcon name="check"/> Draft autosaves on this device{!solo && (draft.quizType || quizType) ? ` · ${(draft.quizType || quizType) === 'official' ? 'Official' : 'Casual'}` : ''}</p>
         <div className="qe-header-actions">
           {onPractice && <button type="button" className="qe-button qe-practice" onClick={() => finish(onPractice)}>Save &amp; practice</button>}
-          {!solo && onSubmitApproval && !(canApprove && canPublish) && (
-            <button type="button" className="qe-button" onClick={() => finish(onSubmitApproval)}>
-              Submit for approval
-            </button>
-          )}
-          {!solo && onPublish && canPublish && (canApprove || quizStatus(draft) === 'approved') && (
-            <button type="button" className="qe-button" onClick={() => finish(onPublish)}>
-              Save &amp; publish
-            </button>
-          )}
           <button type="button" className="qe-button" aria-pressed={preview}
             onClick={() => setPreview(value => !value)}>{preview ? 'Return to editor' : solo ? 'Preview quiz' : 'Preview'}</button>
           <button type="button" className="qe-button qe-primary" onClick={() => finish(onSave)}>
-            {libraryEdit || solo ? 'Save to library' : <>Continue to setup <EditorIcon name="arrow"/></>}
+            {libraryEdit || solo ? 'Save to library' : <>Continue to setup <ArrowIcon direction="right" size={18}/></>}
           </button>
         </div>
         {hostProgress&&<div className="qe-host-progress">{hostProgress}</div>}

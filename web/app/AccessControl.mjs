@@ -50,7 +50,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     hostGames: true,
     hostOfficial: true,
     moderateSessions: true,
-    approveQuizzes: false,
+    approveQuizzes: true,
     publishQuizzes: true,
     copyForPractice: true,
     manageAccounts: false,
@@ -335,10 +335,15 @@ export function quizStatus(quiz) {
 }
 
 /**
- * Verify whether a quiz is approved/published for Multiplayer hosting.
+ * Verify whether a user can host a quiz in Multiplayer (Casual or Official).
+ * Per the Quiz Arena swimlane workflow, hosts self-review and publish their own
+ * quizzes directly without requiring external administrator/moderator approval.
  */
-export function canHostQuiz(quiz, user, policy) {
+export function canHostQuiz(quiz, user, policy, requestedMode = null) {
   if (!quiz) return {ok: false, reason: 'Select a quiz to host.'};
+  if (quiz.practiceOnly) {
+    return {ok: false, reason: 'Practice copies cannot be hosted.'};
+  }
   if (!hasPermission(user, 'hostGames', policy)) {
     return {
       ok: false,
@@ -347,12 +352,10 @@ export function canHostQuiz(quiz, user, policy) {
         : 'Hosting multiplayer games is not enabled for your role.',
     };
   }
-  const status = quizStatus(quiz);
-  if (status !== 'published') {
-    const label = QUIZ_STATUS_LABELS[status] || status;
+  if (requestedMode === 'official' && !hasPermission(user, 'hostOfficial', policy)) {
     return {
       ok: false,
-      reason: `Quiz "${quiz.title}" is ${label}. Quizzes must be approved and published before hosting.`,
+      reason: 'Official quizzes require Host permission.',
     };
   }
   return {ok: true};

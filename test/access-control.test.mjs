@@ -147,7 +147,7 @@ test('approval, publishing, practice copy permissions, and canHostQuiz lifecycle
   assert.equal(hasPermission(moderator, 'approveQuizzes', policy), true);
   assert.equal(hasPermission(moderator, 'publishQuizzes', policy), false);
   assert.equal(hasPermission(host, 'publishQuizzes', policy), true);
-  assert.equal(hasPermission(host, 'approveQuizzes', policy), false);
+  assert.equal(hasPermission(host, 'approveQuizzes', policy), true);
   assert.equal(hasPermission(player, 'copyForPractice', policy), true);
   assert.equal(hasPermission(guest, 'copyForPractice', policy), true);
 
@@ -158,10 +158,13 @@ test('approval, publishing, practice copy permissions, and canHostQuiz lifecycle
   assert.equal(quizStatus({id: 'starter'}), 'published');
   assert.equal(quizStatus({id: 'q1', status: 'pending_approval'}), 'pending_approval');
 
-  assert.equal(canHostQuiz({id: 'q1', title: 'Draft Quiz', status: 'draft'}, host, policy).ok, false);
-  assert.equal(canHostQuiz({id: 'q1', title: 'Pending Quiz', status: 'pending_approval'}, host, policy).ok, false);
+  // Per swimlane workflow, hosts/players self-review and host both Casual and Official without external approval
+  assert.equal(canHostQuiz({id: 'q1', title: 'Draft Quiz', status: 'draft'}, host, policy, 'casual').ok, true);
+  assert.equal(canHostQuiz({id: 'q1', title: 'Draft Quiz', status: 'draft'}, host, policy, 'official').ok, true);
   assert.equal(canHostQuiz({id: 'q1', title: 'Published Quiz', status: 'published'}, host, policy).ok, true);
-  assert.equal(canHostQuiz({id: 'q1', title: 'Published Quiz', status: 'published'}, player, policy).ok, true);
+  assert.equal(canHostQuiz({id: 'q1', title: 'Draft Quiz', status: 'draft'}, player, policy, 'casual').ok, true);
+  assert.equal(canHostQuiz({id: 'q1', title: 'Draft Quiz', status: 'draft'}, player, policy, 'official').ok, true);
   assert.equal(canHostQuiz({id: 'q1', title: 'Published Quiz', status: 'published'}, guest, policy).ok, true);
+  assert.equal(canHostQuiz({id: 'q1', title: 'Practice Copy', practiceOnly: true}, host, policy).ok, false);
   assert.equal(canHostQuiz({id: 'q1', title: 'Published Quiz', status: 'published'}, admin, policy).ok, false);
 });

@@ -27,7 +27,7 @@
 }
 .pdf-quiz-header h2 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.7rem); line-height: 1.12; }
 .pdf-quiz-header h2:focus { outline: none; }
-.pdf-quiz-nav { width: 44px; height: 44px; padding: 0; background: var(--yellow); color: #201d19; border-color: #201d19; font-size: 1.2rem; }
+.pdf-quiz-nav { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--yellow); color: #201d19; border-color: #201d19; font-size: 1.2rem; }
 .pdf-quiz-close { background: transparent; color: var(--ink); border-color: transparent; box-shadow: none; font-size: 1.5rem; }
 
 .pdf-quiz-upload, .pdf-quiz-page-picker { min-height: 0; overflow: auto; padding: clamp(12px, 2.6vw, 28px); }
