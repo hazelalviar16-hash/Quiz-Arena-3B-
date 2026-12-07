@@ -496,7 +496,66 @@ function MysteryCardOverlay({pending, rivals, busy, Pixel, onActivate}) {
   </div>;
 }
 
-export function EdgeJoin({user,Avatar,chosen,Pixel,dark,onBack,onActiveChange,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[pingMs,setPingMs]=useState(null),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+function PixelHeart({state = 'full'}) {
+  if (state === 'cracking') {
+    return <span className="ea-pixel-heart is-cracking" aria-hidden="true">
+      <svg className="ea-heart-base" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#a89e91" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+        <path fill="#efe8dc" d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/>
+      </svg>
+      <svg className="ea-heart-half is-left" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#201d19" d="M1 0h2v1h1v3H3v2H2v1H1V5H0V1h1z"/>
+        <path fill="#dc3b34" d="M1 1h2v3H2v2H1V1z"/>
+        <path fill="#ff9e99" d="M1 2h1v1H1z"/>
+      </svg>
+      <svg className="ea-heart-half is-right" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#201d19" d="M6 0h2v1h1v3H8v1H7v1H6v1H5V4h1V1z"/>
+        <path fill="#e35b54" d="M6 1h2v3H7v1H6v1H5V4h1z"/>
+      </svg>
+      <span className="ea-heart-shard s1"/><span className="ea-heart-shard s2"/><span className="ea-heart-shard s3"/>
+    </span>;
+  }
+  const empty = state === 'empty';
+  return <span className={'ea-pixel-heart' + (state === 'danger' ? ' is-danger' : '')} aria-hidden="true">
+    <svg viewBox="0 0 9 8" shapeRendering="crispEdges">
+      <path fill={empty ? '#a89e91' : '#201d19'} d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+      <path fill={empty ? '#efe8dc' : '#dc3b34'} d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/>
+      {!empty && <path fill="#ff9e99" d="M1 2h1v1H1zm5 0h1v1H6z"/>}
+    </svg>
+  </span>;
+}
+
+export function EdgeJoin({user,Avatar,chosen,Pixel,dark,onBack,onActiveChange,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[pingMs,setPingMs]=useState(null),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false),[streakBurst,setStreakBurst]=useState(0),[lifeLoss,setLifeLoss]=useState(null);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null),prevStreakRef=useRef(null),prevLivesRef=useRef(null),streakTimerRef=useRef(null),lifeTimerRef=useRef(null);viewRef.current=view;useEffect(()=>()=>{clearTimeout(streakTimerRef.current);clearTimeout(lifeTimerRef.current)},[]);useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+useEffect(()=>{
+  if(!view||view.rules?.mode!=='casual')return;
+  const curStreak=view.streak??0;
+  if(prevStreakRef.current===null){
+    prevStreakRef.current=curStreak;
+  }else if(curStreak!==prevStreakRef.current){
+    if(view.rules?.multiplier&&prevStreakRef.current<3&&curStreak>=3){
+      setStreakBurst(n=>n+1);
+      clearTimeout(streakTimerRef.current);
+      streakTimerRef.current=setTimeout(()=>setStreakBurst(0),1850);
+    }else if(curStreak<3&&streakBurst){
+      clearTimeout(streakTimerRef.current);
+      setStreakBurst(0);
+    }
+    prevStreakRef.current=curStreak;
+  }
+  if(view.rules?.survival){
+    const curLives=view.lives??3;
+    if(prevLivesRef.current===null){
+      prevLivesRef.current=curLives;
+    }else if(curLives!==prevLivesRef.current){
+      if(curLives<prevLivesRef.current){
+        setLifeLoss({seq:Date.now(),lostIdx:Math.max(0,Math.min(2,curLives))});
+        clearTimeout(lifeTimerRef.current);
+        lifeTimerRef.current=setTimeout(()=>setLifeLoss(null),1300);
+      }
+      prevLivesRef.current=curLives;
+    }
+  }
+},[view,streakBurst]);
 useEffect(()=>{onActiveChange?.(Boolean(assignment));return ()=>onActiveChange?.(false)},[assignment,onActiveChange]);
 const updateCode=useCallback(next=>{setCode(next);setError('')},[]);
 async function join(e){e?.preventDefault();if(busy||!base)return;if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);if(!eligible.length)throw Error('No eligible node is reachable');setPingMs(eligible[0].ms);const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,avatar:chosen||null,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
@@ -521,6 +580,9 @@ const rivals=opponents.filter(o=>o.player!==assignment.player);
 const cardLabels={double:'Double Strike (2× next)',shield:'Shield (Life & Attack guard)'};
 const showLeaderboard=(view?.rules?.leaderboard!==false||view?.sharedResults)&&view?.rules?.mode!=='official';
 const totalSteps=view?.total||0,stageIdx=view?.stage??0;
+const curLives=view?.lives??3,curStreak=view?.streak??0;
+const multiplierActive=Boolean(view?.rules?.mode==='casual'&&view.rules.multiplier&&curStreak>=3);
+const multFactor=(multiplierActive?2:1)*(view?.card==='double'?2:1);
 return <section className="ea ea-play-shell">
   <div className="ea-hud-bar" role="region" aria-label="Quiz status">
     <div className="ea-hud-left">
@@ -540,13 +602,30 @@ return <section className="ea ea-play-shell">
     </div>
     <div className="ea-hud-right">
       <span className="ea-stat-pill">{view?.rules?.mode==='official'?'Official':`${view?.score??0} pts`}</span>
-      {view?.rules?.mode==='casual'&&view.rules.survival&&<span className="ea-stat-pill">
-        <svg className="ea-stat-heart" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.5-9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.9 1.3-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.5-2.3 4.4-9.5 9-9.5 9z"/></svg>
-        {view.lives??3}/3
+      {view?.rules?.mode==='casual'&&view.rules.survival&&<span className="ea-hud-anchor">
+        <span className={'ea-stat-pill ea-lives-pill'+(lifeLoss?' is-hit':'')} aria-label={`${curLives} of 3 lives`}>
+          <span className="ea-hearts-row" aria-hidden="true">
+            {[0,1,2].map(i=><PixelHeart key={i} state={lifeLoss&&lifeLoss.lostIdx===i?'cracking':i<curLives?(curLives===1?'danger':'full'):'empty'}/>)}
+          </span>
+          <span>{curLives}/3</span>
+        </span>
+        {lifeLoss&&<span key={lifeLoss.seq} className="ea-life-callout" role="status">
+          <span>-1</span><PixelHeart state="full"/>
+        </span>}
       </span>}
-      {view?.rules?.mode==='casual'&&<span className="ea-stat-pill">
-        <svg className="ea-stat-flame" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
-        Streak {view.streak??0}
+      {view?.rules?.mode==='casual'&&<span className="ea-hud-anchor">
+        {streakBurst>0&&<>
+          <span key={'ring-'+streakBurst} className="ea-streak-ring" aria-hidden="true"/>
+          <span key={'sparks-'+streakBurst} className="ea-streak-sparks" aria-hidden="true"><i/><i/><i/><i/></span>
+        </>}
+        <span className={'ea-stat-pill ea-streak-pill'+(multiplierActive?' is-multiplier':'')+(streakBurst>0?' is-igniting':'')}>
+          <svg className="ea-stat-flame" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
+          <span>Streak {curStreak}{multiplierActive?' · 2×':''}</span>
+        </span>
+        {streakBurst>0&&<span key={'call-'+streakBurst} className="ea-streak-callout" role="status">
+          <svg className="ea-stat-flame" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
+          2× MULTIPLIER ACTIVE!
+        </span>}
       </span>}
       {view?.rules?.mode==='casual'&&view.card&&<span className="ea-stat-pill ea-stat-card">{cardLabels[view.card]||view.card}</span>}
       {q&&phase!=='results'&&<span className={'ea-timer-pill'+(phase==='paused'?' is-paused':remaining<=5?' is-urgent':'')} role={phase==='paused'?'status':undefined}>
@@ -599,9 +678,12 @@ return <section className="ea ea-play-shell">
   ):q?(
     <div className={'ea-stage-grid'+(showLeaderboard?' has-board':'')}>
       <div className="ea-stage-main">
-        <div className={'ea-question-card'+(phase==='paused'?' is-paused':'')}>
+        <div className={'ea-question-card'+(phase==='paused'?' is-paused':'')+(lifeLoss?' is-life-hit':'')}>
           <div className="ea-q-meta">
-            <span className="ea-pt-pill">+{q.points} pt{q.points===1?'':'s'}</span>
+            <span className={'ea-pt-pill'+(multFactor>1?' is-boosted':'')}>
+              {multFactor>1&&<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M9.5 1L3 9h4.5L6.5 15 13 7H8.5z"/></svg>}
+              {multFactor>1?`${multFactor}× · +${q.points*multFactor} pts`:`+${q.points} pt${q.points===1?'':'s'}`}
+            </span>
             {phase==='paused'&&<span className="ea-paused-tag" role="status">Paused</span>}
             {resumedNotice&&phase==='question'&&<span className="ea-resumed-tag" role="status">Resumed</span>}
             {!view.answered&&phase!=='paused'&&(phase==='locked'||remaining===0)&&<span className="ea-paused-tag" role="status">Time’s up</span>}
