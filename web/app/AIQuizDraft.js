@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import NavIconButton from './NavIconButton';
+import NavIconButton, { ArrowIcon } from './NavIconButton';
 import PdfQuizFlow from './PdfQuizFlow';
 import './ai-quiz-draft.css';
 
@@ -23,12 +23,12 @@ export default function AIQuizDraft({ onBack, backLabel, onMaterials, ...draftPr
         <button type="button" className="ai-draft-source" onClick={() => setUseTopic(true)}>
           <img src="/assets/icons/puzzle.png" alt="" width="40" height="40" />
           <span><strong>Topic to quiz</strong><small>Start with a topic or paste lesson notes.</small></span>
-          <span className="ai-draft-source-arrow" aria-hidden="true">→</span>
+          <span className="ai-draft-source-arrow" aria-hidden="true"><ArrowIcon direction="right" size={22}/></span>
         </button>
         {onMaterials && <button type="button" className="ai-draft-source" onClick={onMaterials}>
           <img src="/assets/icons/share.png" alt="" width="40" height="40" />
           <span><strong>Upload file / paste notes</strong><small>Turn lesson material into a study draft.</small></span>
-          <span className="ai-draft-source-arrow" aria-hidden="true">→</span>
+          <span className="ai-draft-source-arrow" aria-hidden="true"><ArrowIcon direction="right" size={22}/></span>
         </button>}
       </div>
       <button type="button" className="ai-draft-manual" onClick={draftProps.onManual}>Create manually instead</button>
@@ -97,7 +97,7 @@ function TopicDraftForm({ topic, setTopic, onDraft, onManual }) {
       {error && <p className="ai-draft-error" role="alert">{error}</p>}
       <div className="ai-draft-actions">
         <button className="yellow ai-draft-generate" type="submit" disabled={busy || !topic.trim()}>
-          {busy ? 'Generating draft…' : <>Generate draft <span aria-hidden="true">→</span></>}
+          {busy ? 'Generating draft…' : <>Generate draft <ArrowIcon direction="right" size={19} /></>}
         </button>
         <button className="ai-draft-manual" type="button" disabled={busy} onClick={onManual}>Create manually instead</button>
       </div>

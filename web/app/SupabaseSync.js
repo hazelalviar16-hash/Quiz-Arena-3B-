@@ -333,18 +333,28 @@ export async function saveCloudQuiz(quiz, userId) {
 
   let quizId = quiz.id;
   if (isExisting) {
-    const {error: updErr} = await supabase
+    let {error: updErr} = await supabase
       .from('quizzes')
-      .update(quizPayload)
+      .update({...quizPayload, status: quiz.status === 'published' ? 'published' : quizPayload.status})
       .eq('id', quizId);
+    if (updErr) {
+      ({error: updErr} = await supabase.from('quizzes').update(quizPayload).eq('id', quizId));
+    }
     if (updErr) throw updErr;
     await supabase.from('quiz_questions').delete().eq('quiz_id', quizId);
   } else {
-    const {data: inserted, error: insErr} = await supabase
+    let {data: inserted, error: insErr} = await supabase
       .from('quizzes')
-      .insert(quizPayload)
+      .insert({...quizPayload, status: quiz.status === 'published' ? 'published' : quizPayload.status})
       .select('id')
       .single();
+    if (insErr) {
+      ({data: inserted, error: insErr} = await supabase
+        .from('quizzes')
+        .insert(quizPayload)
+        .select('id')
+        .single());
+    }
     if (insErr) throw insErr;
     quizId = inserted.id;
   }

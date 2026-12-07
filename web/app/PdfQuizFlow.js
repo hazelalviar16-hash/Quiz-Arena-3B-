@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ArrowIcon } from './NavIconButton';
 import './pdf-quiz-flow.css';
 
 const maxPdfBytes = 60 * 1024 * 1024;
@@ -190,12 +191,12 @@ export default function PdfQuizFlow({
     }}>
       <img src="/assets/icons/book.png" alt="" width="40" height="40" />
       <span><strong>PDF to quiz</strong><small>Choose pages from a lesson PDF.</small></span>
-      <span className="ai-draft-source-arrow" aria-hidden="true">→</span>
+      <span className="ai-draft-source-arrow" aria-hidden="true"><ArrowIcon direction="right" size={22}/></span>
     </button>
     <dialog className="pdf-quiz-dialog" ref={dialog} aria-labelledby="pdf-quiz-title" onClose={reset}>
       <header className="pdf-quiz-header">
         <button type="button" className="pdf-quiz-nav" disabled={busy} aria-label={step === 'file' ? 'Back to quiz sources' : 'Go back a step'} onClick={goBack}>
-          <span aria-hidden="true">←</span>
+          <ArrowIcon direction="left" size={22}/>
         </button>
         <h2 ref={heading} tabIndex={-1} id="pdf-quiz-title">{titles[step]}</h2>
         <button type="button" className="pdf-quiz-nav pdf-quiz-close" disabled={busy} aria-label="Close PDF selection" onClick={() => !busy && dialog.current.close()}>

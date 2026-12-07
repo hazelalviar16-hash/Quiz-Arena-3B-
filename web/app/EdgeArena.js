@@ -1,4 +1,5 @@
 'use client';
+import {ArrowIcon} from './NavIconButton';
 import JoinEntry from './JoinEntry';
 import {HostLobbyHeader, HostRound, PlayerRoster, RoomShare, playerCharacter} from './HostLobby';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -164,7 +165,7 @@ return <section className="host-lobby ea">
   {session && phase === 'lobby' && <div className="host-lobby-content host-lobby-waiting">
     {sharing && <RoomShare key={'share-' + session.code} {...sharing}/>}
     <PlayerRoster key={'players-' + session.code} players={players} Avatar={Avatar}/>
-    <button type="button" className="host-lobby-primary" disabled={busy} onClick={advance}>Start game <span aria-hidden="true">→</span></button>
+    <button type="button" className="host-lobby-primary" disabled={busy} onClick={advance}>Start game <ArrowIcon direction="right" size={20}/></button>
     {error && <p className="host-lobby-error" role="alert">{error}</p>}
   </div>}
   {session && isLive && <div className="host-lobby-content">
@@ -173,28 +174,68 @@ return <section className="host-lobby ea">
     <details className="host-lobby-tracking">
       <summary>{resultsTitle}</summary>
       <Rankings rows={view.leaderboard} Avatar={Avatar}/>
-      <ClassSummary view={view}/>
+      <ResultsBreakdown view={view}/>
     </details>
   </div>}
-  {session && phase === 'results' && <div className="host-lobby-content host-lobby-results">
-    <h2>{resultsTitle}</h2>
-    <Rankings rows={view.leaderboard} Avatar={Avatar}/>
-    <ClassSummary view={view}/>
-    {view.rules?.mode === 'casual' && <CasualSharePanel view={view} busy={busy} control={control}/>}
-    <section className="host-lobby-tracking">
-      <h3>Practice handout</h3>
-      {view.rules?.allowPracticeCopy === false ? (
-        <p role="status">Separate practice copy sharing was disabled for this quiz.</p>
-      ) : view.handoutId ? <p role="status">Practice copy shared with players.</p> : <>
-        <p>Players can practice on their own or save the quiz to their Library.</p>
-        <button type="button" disabled={busy} onClick={() => control('/host/handout')}>Share practice copy</button>
-      </>}
-    </section>
-    <GradePanel view={view} busy={busy} control={control}/>
-    {error && <p className="host-lobby-error" role="alert">{error}</p>}
-    <button type="button" className="host-lobby-primary" disabled={busy} onClick={createAnother}>Create another room</button>
-  </div>}
+  {session && phase === 'results' && <HostResults view={view} Avatar={Avatar} busy={busy} control={control}
+    error={error} onCreateRoom={createAnother}/>}
 </section>;
+}
+
+function HostResults({view, Avatar, busy, control, error, onCreateRoom}) {
+  const official = view.rules?.mode === 'official';
+  const players = view.submissions || [];
+  const submitted = players.reduce((total, player) => total + Object.keys(player.answers || {}).length, 0);
+  const expected = players.length * view.total;
+
+  return <div className="host-lobby-content host-lobby-results">
+    <div className="host-results-header">
+      <div>
+        <p className="host-results-complete">Game complete</p>
+        <h2>Class results</h2>
+      </div>
+      <button type="button" disabled={busy} onClick={onCreateRoom}>Create another room</button>
+    </div>
+    {error && <p className="host-lobby-error" role="alert">{error}</p>}
+    <div className="host-results-layout">
+      <div className="host-results-main">
+        <section className="host-results-card host-results-scores" aria-labelledby="host-results-scores-title">
+          <div className="host-results-card-heading">
+            <h3 id="host-results-scores-title">{official ? 'Private scores' : 'Leaderboard'}</h3>
+            {expected > 0 && <p><strong>{submitted} / {expected}</strong> submissions</p>}
+          </div>
+          {view.leaderboard?.length > 0 && <div className="host-results-score-labels" aria-hidden="true">
+            <span>Player</span><span>Score</span>
+          </div>}
+          <Rankings rows={view.leaderboard} Avatar={Avatar}/>
+        </section>
+        <ResultsBreakdown view={view}/>
+      </div>
+      <section className="host-results-card host-results-actions" aria-label="Sharing controls">
+        {official ? <section>
+          <h3>Final scores</h3>
+          {view.released ? <p role="status">Scores released to players.</p> : <>
+            <p>Review challenges and grades before releasing scores.</p>
+            <button type="button" className="host-lobby-primary" disabled={busy} onClick={() => {
+              if (confirm('Release final scores? Further adjustments will be locked.')) control('/host/release');
+            }}>Release scores</button>
+          </>}
+        </section> : <CasualSharePanel view={view} busy={busy} control={control}/>}
+        <section>
+          <h3>Practice handout</h3>
+          {view.rules?.allowPracticeCopy === false ? <p>Practice sharing is disabled for this quiz.</p> :
+            view.handoutId ? <p role="status">Practice copy shared with players.</p> : <>
+              <p>Let players save a copy to practice on their own.</p>
+              <button type="button" className="host-results-text-button" disabled={busy}
+                onClick={() => control('/host/handout')}>Share practice copy</button>
+            </>}
+        </section>
+      </section>
+    </div>
+    {(official || view.challenges?.length > 0) && <section className="host-results-card host-results-review" aria-label="Review and grading">
+      <GradePanel view={view} busy={busy} control={control}/>
+    </section>}
+  </div>;
 }
 
 function CasualSharePanel({view, busy, control}) {
@@ -221,18 +262,15 @@ function CasualSharePanel({view, busy, control}) {
     }
   }
 
-  return <section className="host-lobby-tracking stack">
-    <h3>Share casual quiz scores</h3>
-    <div className="controls">
-      {view.sharedResults ? (
-        <p role="status">Final scores and rankings shared with all players.</p>
-      ) : (
-        <button type="button" className="green" disabled={busy} onClick={() => control('/host/share-casual')}>
-          Share final scores with players
-        </button>
-      )}
-      <button type="button" onClick={shareSummary}>Copy / share score summary</button>
-      <button type="button" className="yellow" onClick={() => exportResults(view)}>Export results CSV</button>
+  return <section>
+    <h3>Final scores</h3>
+    {view.sharedResults ? <p role="status">Scores shared with players.</p> :
+      <button type="button" className="host-lobby-primary" disabled={busy} onClick={() => control('/host/share-casual')}>
+        Share final scores
+      </button>}
+    <div className="host-results-export">
+      <button type="button" className="host-results-text-button" onClick={shareSummary}>Share summary</button>
+      <button type="button" className="host-results-text-button" onClick={() => exportResults(view)}>Export CSV</button>
     </div>
     {copied && <p role="status">{copied}</p>}
   </section>;
@@ -413,12 +451,9 @@ function MysteryCardOverlay({pending, rivals, busy, Pixel, onActivate}) {
   return <div className="ea-mystery-overlay" role="dialog" aria-modal="false" aria-label="Pick a mystery card" onClick={picked && !needsTarget ? dismissEarly : undefined}>
     <div className="ea-mc-stage" onClick={e => e.stopPropagation()}>
       <div className="ea-mc-header">
-        <span className="ea-mc-kicker">★ 3-STREAK MYSTERY REWARD ★</span>
-        <div className="ea-mc-title">
-          {Pixel ? <Pixel text={picked ? 'MYSTERY REVEALED' : 'PICK A MYSTERY CARD'}/> : <h2>{picked ? 'MYSTERY REVEALED' : 'PICK A MYSTERY CARD'}</h2>}
-        </div>
+        <h2>{picked ? activePower.title : 'Pick a Mystery Card'}</h2>
         <p className="ea-mc-sub">
-          {!picked ? 'Choose one shining card to flip & unleash a random power!' : needsTarget ? `Select a rival below to unleash ${activePower.title}!` : `${activePower.title} activated!`}
+          {!picked ? '3-streak bonus · Select a card to flip' : needsTarget ? 'Choose a rival below to apply this effect' : `${activePower.desc} · Active`}
         </p>
       </div>
 
@@ -461,7 +496,66 @@ function MysteryCardOverlay({pending, rivals, busy, Pixel, onActivate}) {
   </div>;
 }
 
-export function EdgeJoin({user,Avatar,chosen,Pixel,dark,onBack,onActiveChange,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[pingMs,setPingMs]=useState(null),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null);viewRef.current=view;useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+function PixelHeart({state = 'full'}) {
+  if (state === 'cracking') {
+    return <span className="ea-pixel-heart is-cracking" aria-hidden="true">
+      <svg className="ea-heart-base" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#a89e91" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+        <path fill="#efe8dc" d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/>
+      </svg>
+      <svg className="ea-heart-half is-left" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#201d19" d="M1 0h2v1h1v3H3v2H2v1H1V5H0V1h1z"/>
+        <path fill="#dc3b34" d="M1 1h2v3H2v2H1V1z"/>
+        <path fill="#ff9e99" d="M1 2h1v1H1z"/>
+      </svg>
+      <svg className="ea-heart-half is-right" viewBox="0 0 9 8" shapeRendering="crispEdges">
+        <path fill="#201d19" d="M6 0h2v1h1v3H8v1H7v1H6v1H5V4h1V1z"/>
+        <path fill="#e35b54" d="M6 1h2v3H7v1H6v1H5V4h1z"/>
+      </svg>
+      <span className="ea-heart-shard s1"/><span className="ea-heart-shard s2"/><span className="ea-heart-shard s3"/>
+    </span>;
+  }
+  const empty = state === 'empty';
+  return <span className={'ea-pixel-heart' + (state === 'danger' ? ' is-danger' : '')} aria-hidden="true">
+    <svg viewBox="0 0 9 8" shapeRendering="crispEdges">
+      <path fill={empty ? '#a89e91' : '#201d19'} d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/>
+      <path fill={empty ? '#efe8dc' : '#dc3b34'} d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/>
+      {!empty && <path fill="#ff9e99" d="M1 2h1v1H1zm5 0h1v1H6z"/>}
+    </svg>
+  </span>;
+}
+
+export function EdgeJoin({user,Avatar,chosen,Pixel,dark,onBack,onActiveChange,initialCode='',onResult,onPractice,onSavePractice,getSavedPractice,canSavePractice=true}){const [code,setCode]=useState(initialCode),[displayName,setDisplayName]=useState(user.name),[base,setBase]=useState(''),[assignment,setAssignment]=useState(null),[view,setView]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false),[pingMs,setPingMs]=useState(null),[ranking,setRanking]=useState([]),[opponents,setOpponents]=useState([]),[clockOffset,setClockOffset]=useState(0);const [grade,setGrade]=useState(null),[best,setBest]=useState(null),[handoutId,setHandoutId]=useState(null),[resumedNotice,setResumedNotice]=useState(false),[streakBurst,setStreakBurst]=useState(0),[lifeLoss,setLifeLoss]=useState(null);const now=useClock(Boolean(assignment)),recorded=useRef(false),viewRef=useRef(null),prevPhaseRef=useRef(null),prevStreakRef=useRef(null),prevLivesRef=useRef(null),streakTimerRef=useRef(null),lifeTimerRef=useRef(null);viewRef.current=view;useEffect(()=>()=>{clearTimeout(streakTimerRef.current);clearTimeout(lifeTimerRef.current)},[]);useEffect(()=>{setBase(coordinator());const saved=local('qa-live-active');if(saved&&(!initialCode||initialCode===saved.code)){setAssignment(saved);setCode(saved.code)}},[initialCode]);
+useEffect(()=>{
+  if(!view||view.rules?.mode!=='casual')return;
+  const curStreak=view.streak??0;
+  if(prevStreakRef.current===null){
+    prevStreakRef.current=curStreak;
+  }else if(curStreak!==prevStreakRef.current){
+    if(view.rules?.multiplier&&prevStreakRef.current<3&&curStreak>=3){
+      setStreakBurst(n=>n+1);
+      clearTimeout(streakTimerRef.current);
+      streakTimerRef.current=setTimeout(()=>setStreakBurst(0),1850);
+    }else if(curStreak<3&&streakBurst){
+      clearTimeout(streakTimerRef.current);
+      setStreakBurst(0);
+    }
+    prevStreakRef.current=curStreak;
+  }
+  if(view.rules?.survival){
+    const curLives=view.lives??3;
+    if(prevLivesRef.current===null){
+      prevLivesRef.current=curLives;
+    }else if(curLives!==prevLivesRef.current){
+      if(curLives<prevLivesRef.current){
+        setLifeLoss({seq:Date.now(),lostIdx:Math.max(0,Math.min(2,curLives))});
+        clearTimeout(lifeTimerRef.current);
+        lifeTimerRef.current=setTimeout(()=>setLifeLoss(null),1300);
+      }
+      prevLivesRef.current=curLives;
+    }
+  }
+},[view,streakBurst]);
 useEffect(()=>{onActiveChange?.(Boolean(assignment));return ()=>onActiveChange?.(false)},[assignment,onActiveChange]);
 const updateCode=useCallback(next=>{setCode(next);setError('')},[]);
 async function join(e){e?.preventDefault();if(busy||!base)return;if(!/^\d{6}$/.test(code))return setError('Enter all six digits.');setBusy(true);setError('');try{const previous=local('qa-live-assignment:'+code);if(previous){setAssignment(previous);save('qa-live-active',previous);return}const r=await request(base+'/nodes?room='+code);const location=await locate();const results=await Promise.all(r.nodes.map(n=>probe(n,code)));const eligible=results.filter(n=>n.ms!==null);let useDistance=!!(location&&eligible.length&&eligible.every(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon))&&location.accuracy<=100);if(useDistance){for(const n of eligible)n.distance=distance(location,n);const ranked=eligible.map(n=>n.distance).sort((a,b)=>a-b);if(ranked.length>1&&ranked[1]-ranked[0]<=2*location.accuracy)useDistance=false}eligible.sort((a,b)=>useDistance?a.distance-b.distance||a.ms-b.ms:a.ms-b.ms);if(!eligible.length)throw Error('No eligible node is reachable');setPingMs(eligible[0].ms);const a=await request(base+'/join',{code,player:playerKey(),name:displayName.trim()||user.name,avatar:chosen||null,node:eligible[0].id});save('qa-live-assignment:'+code,a);save('qa-live-active',a);setAssignment(a)}catch(e){setError(e.message)}finally{setBusy(false)}}
@@ -486,11 +580,14 @@ const rivals=opponents.filter(o=>o.player!==assignment.player);
 const cardLabels={double:'Double Strike (2× next)',shield:'Shield (Life & Attack guard)'};
 const showLeaderboard=(view?.rules?.leaderboard!==false||view?.sharedResults)&&view?.rules?.mode!=='official';
 const totalSteps=view?.total||0,stageIdx=view?.stage??0;
+const curLives=view?.lives??3,curStreak=view?.streak??0;
+const multiplierActive=Boolean(view?.rules?.mode==='casual'&&view.rules.multiplier&&curStreak>=3);
+const multFactor=(multiplierActive?2:1)*(view?.card==='double'?2:1);
 return <section className="ea ea-play-shell">
   <div className="ea-hud-bar" role="region" aria-label="Quiz status">
     <div className="ea-hud-left">
       <button type="button" className="ea-back-btn" title="Leave room screen" aria-label="Leave room screen" onClick={leave}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <ArrowIcon direction="left" size={20}/>
       </button>
       <div className="ea-hud-progress">
         <strong>{phase==='results'?'Results':q?`Question ${stageIdx+1} of ${totalSteps}`:(view?.title||'Get ready')}</strong>
@@ -505,13 +602,30 @@ return <section className="ea ea-play-shell">
     </div>
     <div className="ea-hud-right">
       <span className="ea-stat-pill">{view?.rules?.mode==='official'?'Official':`${view?.score??0} pts`}</span>
-      {view?.rules?.mode==='casual'&&view.rules.survival&&<span className="ea-stat-pill">
-        <svg className="ea-stat-heart" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.5-9C.7 8.5 2.7 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.9 1.3-1.7 3-2.9 5.2-2.9 4.1 0 6.1 4 4.3 7.5-2.3 4.4-9.5 9-9.5 9z"/></svg>
-        {view.lives??3}/3
+      {view?.rules?.mode==='casual'&&view.rules.survival&&<span className="ea-hud-anchor">
+        <span className={'ea-stat-pill ea-lives-pill'+(lifeLoss?' is-hit':'')} aria-label={`${curLives} of 3 lives`}>
+          <span className="ea-hearts-row" aria-hidden="true">
+            {[0,1,2].map(i=><PixelHeart key={i} state={lifeLoss&&lifeLoss.lostIdx===i?'cracking':i<curLives?(curLives===1?'danger':'full'):'empty'}/>)}
+          </span>
+          <span>{curLives}/3</span>
+        </span>
+        {lifeLoss&&<span key={lifeLoss.seq} className="ea-life-callout" role="status">
+          <span>-1</span><PixelHeart state="full"/>
+        </span>}
       </span>}
-      {view?.rules?.mode==='casual'&&<span className="ea-stat-pill">
-        <svg className="ea-stat-flame" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
-        Streak {view.streak??0}
+      {view?.rules?.mode==='casual'&&<span className="ea-hud-anchor">
+        {streakBurst>0&&<>
+          <span key={'ring-'+streakBurst} className="ea-streak-ring" aria-hidden="true"/>
+          <span key={'sparks-'+streakBurst} className="ea-streak-sparks" aria-hidden="true"><i/><i/><i/><i/></span>
+        </>}
+        <span className={'ea-stat-pill ea-streak-pill'+(multiplierActive?' is-multiplier':'')+(streakBurst>0?' is-igniting':'')}>
+          <svg className="ea-stat-flame" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
+          <span>Streak {curStreak}{multiplierActive?' · 2×':''}</span>
+        </span>
+        {streakBurst>0&&<span key={'call-'+streakBurst} className="ea-streak-callout" role="status">
+          <svg className="ea-stat-flame" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M13.5 2s.8 3.2-1.4 5.5c-1.8 1.9-2.8 3.4-2.8 5.5 0 2.1 1.5 3.8 3.5 3.8 2.3 0 3.7-2 3.3-4.6 2.1 1.6 3.4 4.1 3.4 6.8 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.3 2.9-7.5 5.4-9.8C10.9 7.3 13.5 4.8 13.5 2z"/></svg>
+          2× MULTIPLIER ACTIVE!
+        </span>}
       </span>}
       {view?.rules?.mode==='casual'&&view.card&&<span className="ea-stat-pill ea-stat-card">{cardLabels[view.card]||view.card}</span>}
       {q&&phase!=='results'&&<span className={'ea-timer-pill'+(phase==='paused'?' is-paused':remaining<=5?' is-urgent':'')} role={phase==='paused'?'status':undefined}>
@@ -564,9 +678,12 @@ return <section className="ea ea-play-shell">
   ):q?(
     <div className={'ea-stage-grid'+(showLeaderboard?' has-board':'')}>
       <div className="ea-stage-main">
-        <div className={'ea-question-card'+(phase==='paused'?' is-paused':'')}>
+        <div className={'ea-question-card'+(phase==='paused'?' is-paused':'')+(lifeLoss?' is-life-hit':'')}>
           <div className="ea-q-meta">
-            <span className="ea-pt-pill">+{q.points} pt{q.points===1?'':'s'}</span>
+            <span className={'ea-pt-pill'+(multFactor>1?' is-boosted':'')}>
+              {multFactor>1&&<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M9.5 1L3 9h4.5L6.5 15 13 7H8.5z"/></svg>}
+              {multFactor>1?`${multFactor}× · +${q.points*multFactor} pts`:`+${q.points} pt${q.points===1?'':'s'}`}
+            </span>
             {phase==='paused'&&<span className="ea-paused-tag" role="status">Paused</span>}
             {resumedNotice&&phase==='question'&&<span className="ea-resumed-tag" role="status">Resumed</span>}
             {!view.answered&&phase!=='paused'&&(phase==='locked'||remaining===0)&&<span className="ea-paused-tag" role="status">Time’s up</span>}
@@ -641,8 +758,86 @@ function PlayerHandout({id, base, token, savedQuiz, canSavePractice = true, onPr
   </section>;
 }
 
-function ClassSummary({view}){const players=view?.submissions||[],questions=view?.questions||[];if(!players.length)return null;const answered=players.reduce((n,p)=>n+Object.keys(p.answers||{}).length,0),total=players.length*questions.length;return <div className="ea-class-summary stack"><h3>Class performance</h3><p>{players.length} players · {answered} / {total} submissions</p><h4>Question difficulty and missed answers</h4>{questions.map((q,i)=>{const entries=players.map(p=>p.answers?.[i]),count=entries.filter(a=>a?.correct).length,miss=entries.filter(a=>!a).length;return <div key={i} className="ea-chart-row"><b>Q{i+1}</b><progress max={players.length} value={count}/><small>{count} correct · {miss} missing</small></div>})}<h4>Missed submissions per question</h4>{questions.map((q,i)=>{const missed=players.filter(p=>!p.answers?.[i]).length;return <div className="ea-chart-row" key={i}><b>Q{i+1}</b><progress max={players.length} value={missed}/><small>{missed} missing</small></div>})}<h4>Class heatmap</h4><div className="ea-heat-scroll"><table><thead><tr><th>Player</th>{questions.map((q,i)=><th key={i}>Q{i+1}</th>)}</tr></thead><tbody>{players.map(p=><tr key={p.player}><th>{p.name}</th>{questions.map((q,i)=><td key={i} className={p.answers?.[i]?.correct?'ea-cell-good':p.answers?.[i]?'ea-cell-bad':'ea-cell-missing'}>{p.answers?.[i]?.correct?'✓':p.answers?.[i]?'×':'–'}</td>)}</tr>)}</tbody></table></div><h4>Mean response time (seconds)</h4>{questions.map((q,i)=>{const values=players.map(p=>p.answers?.[i]?.responseMs).filter(Number.isFinite),mean=values.length?values.reduce((a,b)=>a+b,0)/values.length/1000:0;return <div className="ea-chart-row" key={i}><b>Q{i+1}</b><progress max={Math.max(1,mean,...questions.map((_,j)=>Math.max(0,...players.map(p=>(p.answers?.[j]?.responseMs||0)/1000))))} value={mean}/><small>{values.length?mean.toFixed(2)+'s':'No submissions'}</small></div>})}</div>}
-function GradePanel({view,busy,control}){const [player,setPlayer]=useState(''),[stage,setStage]=useState(0),[points,setPoints]=useState('');const selected=view.submissions?.find(p=>p.player===player);const isOfficial=view.rules?.mode==='official';const hasAcceptedCasual=!isOfficial&&(view.challenges||[]).some(c=>c.status==='accepted');const locked=view.released||view.sharedResults;return <div className="stack"><ChallengeReview view={view} busy={busy} control={control}/>{(isOfficial||hasAcceptedCasual)&&<><h3>{isOfficial?'Grading center':'Challenge score adjustment'}</h3>{locked?<p>{isOfficial?'Scores released. Further edits are locked.':'Final scores shared. Further edits are locked.'}</p>:<><label>Player<select value={player} onChange={e=>setPlayer(e.target.value)}><option value="">Choose player</option>{view.submissions?.map(p=><option key={p.player} value={p.player}>{p.name}</option>)}</select></label><label>Question<select value={stage} onChange={e=>setStage(Number(e.target.value))}>{view.questions?.map((q,i)=><option key={i} value={i}>Q{i+1}: {q.text}</option>)}</select></label>{selected&&<p>Submitted: {displaySubmission(view.questions?.[stage],selected.answers?.[stage]?.submitted)} · Current points: {selected.overrides?.[stage]??selected.answers?.[stage]?.points??0}</p>}<label>Override points<input type="number" min="0" max={view.questions?.[stage]?.points??0} step="0.01" value={points} onChange={e=>setPoints(e.target.value)}/></label><button disabled={busy||!selected||points===''||Number(points)<0||Number(points)>(view.questions?.[stage]?.points??0)} onClick={()=>control('/host/grade',{player,stage,points:Number(points)})}>Save manual grade</button>{isOfficial&&<button className="green" disabled={busy} onClick={()=>{if(confirm('Release final scores? Further adjustments will be locked.'))control('/host/release')}}>Release scores</button>}</>}</>}</div>}
+function ResultsBreakdown({view}) {
+  const players = view.submissions || [];
+  const questions = view.questions || [];
+  if (!players.length || !questions.length) return null;
+
+  return <div className="host-results-card host-results-breakdown">
+    <details>
+      <summary>Question breakdown</summary>
+      <div className="host-results-table-scroll" tabIndex={0} role="region" aria-label="Question breakdown table">
+        <table className="host-results-table">
+          <thead><tr><th scope="col">Question</th><th scope="col">Correct</th><th scope="col">Missing</th><th scope="col">Avg. time</th></tr></thead>
+          <tbody>{questions.map((question, index) => {
+            const answers = players.map(player => player.answers?.[index]).filter(Boolean);
+            const correct = answers.filter(answer => answer.correct).length;
+            const times = answers.map(answer => answer.responseMs).filter(Number.isFinite);
+            const average = times.length ? times.reduce((sum, time) => sum + time, 0) / times.length / 1000 : null;
+            return <tr key={index}>
+              <th scope="row"><span className="host-results-question-number">Q{index + 1}</span>{question.text}</th>
+              <td>{correct} / {players.length}</td>
+              <td>{players.length - answers.length}</td>
+              <td>{average === null ? '—' : `${average.toFixed(2)} s`}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>
+    </details>
+    <details>
+      <summary>Player answer grid</summary>
+      <p className="host-results-legend">✓ Correct <span>× Incorrect</span> <span>– Missing</span></p>
+      <div className="host-results-table-scroll" tabIndex={0} role="region" aria-label="Player answer grid table">
+        <table className="host-results-table host-results-answer-grid">
+          <thead><tr><th scope="col">Player</th>{questions.map((_, index) => <th scope="col" key={index}>Q{index + 1}</th>)}</tr></thead>
+          <tbody>{players.map(player => <tr key={player.player}>
+            <th scope="row">{player.name}</th>
+            {questions.map((_, index) => {
+              const answer = player.answers?.[index];
+              const result = answer ? (answer.correct ? 'correct' : 'incorrect') : 'missing';
+              return <td key={index}><span className="host-results-answer-mark" data-result={result}
+                role="img" aria-label={result}>{answer ? (answer.correct ? '✓' : '×') : '–'}</span></td>;
+            })}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </div>;
+}
+
+function GradePanel({view, busy, control}) {
+  const [player, setPlayer] = useState('');
+  const [stage, setStage] = useState(0);
+  const [points, setPoints] = useState('');
+  const selected = view.submissions?.find(submission => submission.player === player);
+  const question = view.questions?.[stage];
+  const maxPoints = question?.points ?? 0;
+  const official = view.rules?.mode === 'official';
+  const showGrading = official || view.challenges?.some(challenge => challenge.status === 'accepted');
+  const locked = view.released || view.sharedResults;
+
+  return <div className="stack">
+    {view.challenges?.length > 0 && <ChallengeReview view={view} busy={busy} control={control}/>}
+    {showGrading && <section className="stack">
+      <h3>{official ? 'Grading center' : 'Challenge score adjustment'}</h3>
+      {locked ? <p>Final scores are locked.</p> : <>
+        <div className="host-results-grade-fields">
+          <label>Player<select value={player} onChange={e => setPlayer(e.target.value)}>
+            <option value="">Choose player</option>
+            {view.submissions?.map(p => <option key={p.player} value={p.player}>{p.name}</option>)}
+          </select></label>
+          <label>Question<select value={stage} onChange={e => setStage(Number(e.target.value))}>
+            {view.questions?.map((q, index) => <option key={index} value={index}>Q{index + 1} · {q.text}</option>)}
+          </select></label>
+          <label>Override points<input type="number" min="0" max={maxPoints} step="0.01" value={points} onChange={e => setPoints(e.target.value)}/></label>
+        </div>
+        {selected && <p>Submitted: {displaySubmission(question, selected.answers?.[stage]?.submitted)} · Current points: {selected.overrides?.[stage] ?? selected.answers?.[stage]?.points ?? 0}</p>}
+        <button type="button" disabled={busy || !selected || points === '' || Number(points) < 0 || Number(points) > maxPoints}
+          onClick={() => control('/host/grade', {player, stage, points:Number(points)})}>Save manual grade</button>
+      </>}
+    </section>}
+  </div>;
+}
 
 function ChallengeForm({base,assignment,view,closed}){const [stage,setStage]=useState(0),[reason,setReason]=useState(''),[status,setStatus]=useState(''),[rows,setRows]=useState([]),[busy,setBusy]=useState(false);async function refresh(){try{const r=await request(base+'/player/challenges',{token:assignment.token});setRows(r.challenges)}catch(e){setStatus(e.message)}}usePoll(async alive=>{try{const r=await request(base+'/player/challenges',{token:assignment.token});if(alive())setRows(r.challenges)}catch{}},!!base,2000);async function submit(){setBusy(true);try{await request(base+'/player/challenge',{token:assignment.token,stage,reason});setReason('');setStatus('Challenge submitted');await refresh()}catch(e){setStatus(e.message)}finally{setBusy(false)}}return <div className="ea-panel stack"><h3>Challenge an answer</h3>{!closed&&<><label>Question<select value={stage} onChange={e=>setStage(Number(e.target.value))}>{Array.from({length:view.total},(_,i)=><option key={i} value={i}>Question {i+1}</option>)}</select></label><textarea value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Explain the issue"/><button disabled={busy||!reason.trim()} onClick={submit}>Submit challenge</button></>}{status&&<p role="status">{status}</p>}{rows.map(c=><p key={c.id}>Q{c.stage+1}: {c.status} {c.note||''}</p>)}</div>}
 function ChallengeReview({view,busy,control}){const [notes,setNotes]=useState({});return <div className="stack"><h3>Challenge review</h3>{!(view.challenges||[]).length&&<p>No challenges submitted.</p>}{view.challenges?.map(c=><div className="ea-panel stack" key={c.id}><b>{c.name} · Q{c.stage+1} · {c.status}</b><p>{c.reason}</p>{c.status==='pending'&&!view.released&&!view.sharedResults&&<><input value={notes[c.id]||''} onChange={e=>setNotes(n=>({...n,[c.id]:e.target.value}))} placeholder="Review note"/><div className="controls"><button disabled={busy} onClick={()=>control('/host/challenge',{challenge:c.id,decision:'accepted',note:notes[c.id]})}>Accept</button><button disabled={busy} onClick={()=>control('/host/challenge',{challenge:c.id,decision:'rejected',note:notes[c.id]})}>Reject</button></div><small>Adjust points in the score panel below if accepted.</small></>}</div>)}</div>}

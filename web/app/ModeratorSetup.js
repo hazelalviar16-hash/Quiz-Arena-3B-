@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import NavIconButton from './NavIconButton';
+import NavIconButton, {ArrowIcon} from './NavIconButton';
 import {Photo} from './QuizMedia';
 import {points, totalPoints} from './QuestionTypes';
 import './game-setup.css';
@@ -80,7 +80,7 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
       </button>
       <button type="button" className="green gs-create"
         onClick={() => onCreate(official ? {mode: effectiveMode, allowPracticeCopy} : {...casualRules, mode: effectiveMode, allowPracticeCopy})}>
-        Create game lobby <span aria-hidden="true">→</span>
+        Create game lobby <ArrowIcon direction="right" size={19}/>
       </button>
     </div>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import NavIconButton from './NavIconButton';
+import NavIconButton, {ArrowIcon} from './NavIconButton';
 import manifest from './manifest.json';
 import './host-lobby.css';
 
@@ -156,7 +156,7 @@ export function HostRound({view, now, busy, onAdvance, onPause}) {
       {(isQuestionOpen || phase === 'paused') && <button type="button" className="host-lobby-secondary"
         disabled={busy} onClick={onPause}>{phase === 'paused' ? 'Resume quiz' : 'Pause quiz'}</button>}
       {phase === 'locked' && isLastQuestion && <button type="button" className="host-lobby-primary" disabled={busy} onClick={onAdvance}>
-        Finish game <span aria-hidden="true">→</span>
+        Finish game <ArrowIcon direction="right" size={20}/>
       </button>}
     </div>
   </section>;
