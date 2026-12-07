@@ -2,30 +2,9 @@
 
 Cloud: Supabase PostgreSQL, Auth and Storage. Edge: separate SQLite persistence on each physical node. Edge packages include private answer keys only on trusted servers. Existing schema must be inspected before migration.
 
-```mermaid
-erDiagram
- PROFILES ||--o{ QUIZZES : owns
- QUIZZES ||--o{ QUIZ_VERSIONS : versions
- QUIZ_VERSIONS ||--o{ QUESTIONS : contains
- QUESTIONS ||--o{ ANSWER_OPTIONS : has
- QUESTIONS ||--o{ MEDIA : uses
- QUIZ_VERSIONS ||--o{ GAME_SESSIONS : runs
- GAME_SESSIONS ||--o{ SESSION_NODES : prepares
- EDGE_NODES ||--o{ SESSION_NODES : serves
- GAME_SESSIONS ||--o{ SESSION_PLAYERS : includes
- PROFILES ||--o{ SESSION_PLAYERS : joins
- SESSION_NODES ||--o{ SESSION_PLAYERS : assigned
- GAME_SESSIONS ||--o{ SESSION_MODERATORS : delegates
- PROFILES ||--o{ SESSION_MODERATORS : assists
- GAME_SESSIONS ||--o{ ROUND_EVENTS : controls
- SESSION_PLAYERS ||--o{ PLAYER_ANSWERS : submits
- QUESTIONS ||--o{ PLAYER_ANSWERS : answered
- SESSION_PLAYERS ||--o| GAME_RESULTS : receives
- PLAYER_ANSWERS ||--o{ QUESTION_CHALLENGES : disputes
- EDGE_NODES ||--o{ RESULT_BATCHES : synchronizes
- GAME_SESSIONS ||--o{ RESULT_BATCHES : receives
- PROFILES ||--o{ NOTIFICATIONS : receives
-```
+## Entity relationship diagram
+
+![Quiz Arena ERD for quizzes and accounts, multiplayer sessions, and local edge storage](quiz-arena-erd.png)
 
 | Table | Key fields (illustrative) |
 |---|---|
@@ -47,16 +26,7 @@ erDiagram
 Additional supporting records: device push tokens (owner only), audit events (actor, event, timestamp), performance measurements (run, mode, latency, success). Solo attempts/answers use separate records or a dedicated noncompetitive session type; preserve current implementation until migration is approved.
 
 ## Local edge storage
-```mermaid
-erDiagram
- CACHED_QUIZ ||--o{ CACHED_QUESTION : contains
- CACHED_QUIZ ||--o{ LOCAL_ROOM : used_by
- LOCAL_ROOM ||--o{ LOCAL_ATTEMPT : contains
- LOCAL_ROOM ||--o{ LOCAL_ROUND : progresses
- LOCAL_ATTEMPT ||--o{ LOCAL_ANSWER : submits
- LOCAL_ATTEMPT ||--o| LOCAL_RESULT : earns
- LOCAL_ROOM ||--o{ SYNC_QUEUE : queues
-```
+
 Cache version/hash and media references; local room and round deadlines; attempt identity and locked node ID; accepted answers and scoring components; result batch ID, payload, retry count and acknowledgement state. Keep persistent state across restarts; purge only under approved retention rules.
 
 ## Data rules
