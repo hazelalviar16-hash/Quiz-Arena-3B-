@@ -4,10 +4,12 @@ import {useEffect, useRef, useState} from 'react';
 import NavIconButton, {ArrowIcon} from './NavIconButton';
 import {Photo, Upload} from './QuizMedia';
 import {QuizAudio, AudioUpload} from './QuizAudio';
-import {types, kind, keys, valid, changeType, points} from './QuestionTypes';
+import {types, kind, keys, valid, changeType, points, sharedQuestionTime, withSharedQuestionTime,
+  DEFAULT_QUESTION_TIME, MIN_QUESTION_TIME, MAX_QUESTION_TIME} from './QuestionTypes';
 import {QUIZ_STATUS_LABELS, quizStatus} from './AccessControl.mjs';
 
-const timePresets = [10, 20, 30, 60, 90, 120];
+const multiplayerTimePresets = [10, 20, 30];
+const soloTimePresets = [...multiplayerTimePresets, 60, 90, 120];
 const pointPresets = [0, 1, 2, 5, 10, 20];
 const instructions = {
   mc: 'Select one correct answer.',
@@ -38,6 +40,53 @@ function EditorIcon({name}) {
 
 function AnswerLogo({index}) {
   return <span className="qe-answer-logo" data-tile={index} aria-hidden="true"/>;
+}
+
+function QuestionTypeIcon({type}) {
+  return <img className="qe-type-icon" src={'/assets/icons/question-types/' + type + '.png'}
+    width={36} height={36} alt=""/>;
+}
+
+function QuestionTypePicker({type, onChange}) {
+  const picker = useRef(null);
+  const trigger = useRef(null);
+
+  function choose(nextType) {
+    if (nextType !== type && !onChange(nextType)) return;
+    picker.current.open = false;
+    trigger.current.focus();
+  }
+
+  function moveFocus(event) {
+    const offset = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2}[event.key];
+    if (offset === undefined) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+    const index = buttons.indexOf(event.target);
+    if (index === -1) return;
+    event.preventDefault();
+    buttons[index + offset]?.focus();
+  }
+
+  return <div className="qe-property">
+    <span>Question type</span>
+    <details className="qe-popover qe-type-picker" name="qe-popover" ref={picker}>
+      <summary className="qe-control qe-type-trigger" aria-label={'Question type, ' + types[type]} ref={trigger}>
+        <QuestionTypeIcon type={type}/>
+        <span>{types[type]}</span>
+        <EditorIcon name="chevron"/>
+      </summary>
+      <div className="qe-popover-panel qe-type-options" role="group" aria-label="Question types" onKeyDown={moveFocus}>
+        {Object.entries(types).map(([value, label]) => (
+          <button className="qe-type-option" type="button" key={value} aria-pressed={type === value}
+            onClick={() => choose(value)}>
+            <QuestionTypeIcon type={value}/>
+            <span>{label}</span>
+            {type === value && <EditorIcon name="check"/>}
+          </button>
+        ))}
+      </div>
+    </details>
+  </div>;
 }
 
 function NumberSetting({label, value, unit, presets, min, max, fallback, onChange}) {
@@ -158,7 +207,10 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
   }
 
   function addQuestion() {
-    setDraft(current => ({...current, questions: [...current.questions, blank()]}));
+    setDraft(current => {
+      const updated = [...current.questions, blank()];
+      return {...current, questions: solo ? updated : withSharedQuestionTime(updated)};
+    });
     select(questions.length);
   }
 
@@ -166,7 +218,7 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
     if (fromSidebar) focusQuestion.current = true;
     else if (!duplicate && questions.length === 2) duplicateAction.current.focus();
     setDraft(current => {
-      const updated = [...current.questions];
+      const updated = solo ? [...current.questions] : withSharedQuestionTime(current.questions);
       if (duplicate) updated.splice(index + 1, 0, structuredClone(updated[index]));
       else updated.splice(index, 1);
       return {...current, questions: updated};
@@ -257,7 +309,7 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
                     <span className="qe-question-thumb" aria-hidden="true">
                       <span className="qe-question-name">{title}</span>
                       <span className="qe-question-thumb-tools">
-                        <span className="qe-question-time">{item[3]?.time || 20}s</span>
+                        {solo && <span className="qe-question-time">{item[3]?.time || 20}s</span>}
                         {(item[3]?.image || item[3]?.audio) && <span className="qe-question-media"><EditorIcon name={item[3].image ? 'image' : 'audio'}/></span>}
                       </span>
                       <span className="qe-question-thumb-answers" data-linear={linear || undefined}>
@@ -440,26 +492,24 @@ export default function QuizEditor({draft, setDraft, editQ, blank, onBack, onSav
 
         <aside className="qe-properties" aria-labelledby="qe-properties-heading">
           <h2 id="qe-properties-heading" tabIndex={-1} ref={propertiesHeading}>Question properties</h2>
+          {!solo && <div className="qe-property">
+            <span>Time for all questions</span>
+            <NumberSetting label="Time for all questions" value={sharedQuestionTime(questions)} unit="seconds"
+              min={MIN_QUESTION_TIME} max={MAX_QUESTION_TIME} fallback={DEFAULT_QUESTION_TIME} presets={multiplayerTimePresets}
+              onChange={seconds => setDraft(current => ({...current, questions: withSharedQuestionTime(current.questions, seconds)}))}/>
+          </div>}
           <div className="qe-property-fields" key={index}>
-            <label className="qe-property">
-              <span>Question type</span>
-              <span className="qe-type-control">
-                <select className="qe-select" aria-label="Question type" value={type} onChange={event => {
-                  const nextType = event.currentTarget.value;
-                  if (question[1].some(answer => answer.trim()) &&
-                    !window.confirm('Change question type? Existing answer choices and answer images will be cleared.')) return;
-                  editQ(index, current => changeType(current, nextType));
-                }}>
-                  {Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-                <EditorIcon name="chevron"/>
-              </span>
-            </label>
-            <div className="qe-property">
+            <QuestionTypePicker type={type} onChange={nextType => {
+              if (question[1].some(answer => answer.trim()) &&
+                !window.confirm('Change question type? Existing answer choices and answer images will be cleared.')) return false;
+              editQ(index, current => changeType(current, nextType));
+              return true;
+            }}/>
+            {solo && <div className="qe-property">
               <span>Time limit</span>
               <NumberSetting label="Time limit" value={time} unit="seconds" min={5} max={120} fallback={20}
-                presets={timePresets} onChange={value => patch({time: value})}/>
-            </div>
+                presets={soloTimePresets} onChange={value => patch({time: value})}/>
+            </div>}
             <div className="qe-property">
               <span>Points</span>
               <NumberSetting label="Question points" value={score} unit={score === 1 ? 'point' : 'points'}

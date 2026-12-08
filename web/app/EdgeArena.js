@@ -15,7 +15,22 @@ function coordinator(){return process.env.NEXT_PUBLIC_EDGE_COORDINATOR||`${locat
 async function request(url,body,timeout=8000){const r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(timeout),cache:'no-store'});const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status});return data}
 async function blobURL(dbName,store,id){if(!id)return null;const blob=await new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>req.result.createObjectStore(store);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const d=req.result;try{const tx=d.transaction(store,'readonly'),r=tx.objectStore(store).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);tx.oncomplete=()=>d.close();tx.onabort=()=>d.close()}catch(e){d.close();reject(e)}}});if(!blob)throw Error('A quiz media file is missing on this device. Re-upload it before hosting.');return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
 const image=id=>blobURL('quiz-arena-media','images',id),audio=id=>blobURL('qa-audio-v1','audio',id);
-async function exportQuiz(q){const questions=await Promise.all(q.questions.map(async x=>{const m=x[3]||{},options={};for(const [i,id] of Object.entries(m.options||{}))options[i]=await image(id);return [x[0],x[1],x[2],{...m,image:await image(m.image),audio:await audio(m.audio),options}]}));return {title:q.title,subject:q.subject,coverImage:q.coverImage?await image(q.coverImage):undefined,questions}}
+async function exportQuiz(quiz, questionTime) {
+  const questions = await Promise.all(quiz.questions.map(async ([text, choices, answer, metadata]) => {
+    const meta = metadata || {};
+    const options = {};
+    for (const [index, id] of Object.entries(meta.options || {})) options[index] = await image(id);
+    return [text, choices, answer, {
+      ...meta,
+      time: questionTime ?? meta.time,
+      image: await image(meta.image),
+      audio: await audio(meta.audio),
+      options,
+    }];
+  }));
+  const coverImage = quiz.coverImage ? await image(quiz.coverImage) : undefined;
+  return {title: quiz.title, subject: quiz.subject, coverImage, questions};
+}
 
 async function storePracticeQuiz(quiz) {
   const images = [], audioFiles = [], transfers = [];
@@ -87,7 +102,7 @@ const prepare=useCallback(async endpoint=>{
     const saved=reuseRoom.current?local('qa-live-host'):null;
     const selectedMode=rules?.mode||'casual';
     const roomRules=saved?.rules;
-    const sameRules=(roomRules?.mode||'casual')===selectedMode&&(selectedMode==='official'||(
+    const sameRules=roomRules?.questionTime===rules?.questionTime&&(roomRules?.mode||'casual')===selectedMode&&(selectedMode==='official'||(
       (roomRules?.leaderboard!==false)===(rules?.leaderboard!==false)&&
       ['multiplier','survival','mystery'].every(rule=>Boolean(roomRules?.[rule])===Boolean(rules?.[rule]))
     ));
@@ -100,11 +115,11 @@ const prepare=useCallback(async endpoint=>{
         if(error.status!==404&&error.status!==403)throw error;
       }
     }
-    const packaged=await exportQuiz(quiz);
+    const packaged=await exportQuiz(quiz,rules?.questionTime);
     if(!mounted.current)return;
     const created=await request(endpoint+'/rooms',{quiz:packaged,host:user.name,rules});
     if(!mounted.current)return;
-    const current={...created,quizId:quiz.id};
+    const current={...created,quizId:quiz.id,rules:{...created.rules,questionTime:created.rules?.questionTime??rules?.questionTime}};
     setSession(current);
     setView(current);
     try{save('qa-live-host',current)}catch{}
@@ -571,7 +586,13 @@ usePoll(async alive => {
 useEffect(()=>{if(view?.phase==='results'&&view.rules?.mode!=='official'&&!recorded.current&&assignment){recorded.current=true;if(view.quizKey){const bestKey='qa-live-best:'+view.quizKey;const previous=local(bestKey,0);const value=Math.max(previous,view.score);save(bestKey,value);setBest(value)}const k='qa-live-recorded:'+assignment.code;if(!local(k,false)){save(k,true);onResult?.({quizId:'edge-'+assignment.code,title:view.title,score:view.score,maxPoints:view.maximum,correctCount:view.correctCount,total:view.total,mode:'multiplayer',date:new Date().toISOString()})}}},[view,assignment,onResult]);
 async function submit(answer){if(busy||!connected)return;setBusy(true);setError('');try{const v=await request(assignment.url+'/player/answer',{token:assignment.token,stage:view.stage,answer,knownStage:view.stage});setView(prev=>mergeView(prev,v));setClockOffset(v.serverNow-Date.now())}catch(e){setError(e.message)}finally{setBusy(false)}}
 async function activateMystery(card,target=null){if(busy||!connected||!base)return false;setBusy(true);setError('');try{const r=await request(base+'/player/mystery',{token:assignment.token,card,target});if(r.view){setView(prev=>mergeView(prev,r.view));setClockOffset(r.view.serverNow-Date.now())}return true}catch(e){setError(e.message);return false}finally{setBusy(false)}}
-function leave(){if(view?.phase!=='results'&&!confirm('Leave this screen? You can resume the same room while it stays open.'))return;if(view?.phase==='results'){localStorage.removeItem('qa-live-active');localStorage.removeItem('qa-live-assignment:'+assignment.code)}onBack()}
+function leave() {
+  const finished = view?.phase === 'results';
+  if (!finished && !confirm('Leave this room? Enter its code again to return to your attempt.')) return;
+  if (local('qa-live-active')?.code === assignment.code) localStorage.removeItem('qa-live-active');
+  if (finished) localStorage.removeItem('qa-live-assignment:' + assignment.code);
+  onBack();
+}
 if (!assignment) return <JoinEntry code={code} onCodeChange={updateCode} displayName={displayName}
   onNameChange={setDisplayName} defaultName={user.name} dark={dark} error={error} busy={busy}
   ready={Boolean(base)} onJoin={join} onBack={onBack}/>;
@@ -586,7 +607,7 @@ const multFactor=(multiplierActive?2:1)*(view?.card==='double'?2:1);
 return <section className="ea ea-play-shell">
   <div className="ea-hud-bar" role="region" aria-label="Quiz status">
     <div className="ea-hud-left">
-      <button type="button" className="ea-back-btn" title="Leave room screen" aria-label="Leave room screen" onClick={leave}>
+      <button type="button" className="ea-back-btn" title="Leave room" aria-label="Leave room" onClick={leave}>
         <ArrowIcon direction="left" size={20}/>
       </button>
       <div className="ea-hud-progress">

@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import NavIconButton, {ArrowIcon} from './NavIconButton';
 import {Photo} from './QuizMedia';
-import {points, totalPoints} from './QuestionTypes';
+import {points, totalPoints, parseQuestionTime, sharedQuestionTime, MIN_QUESTION_TIME, MAX_QUESTION_TIME} from './QuestionTypes';
 import './game-setup.css';
 
 const casualOptions = [
@@ -16,10 +16,13 @@ const casualOptions = [
 export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setModerators, onBack, onCreate, backLabel, canOfficial = true}) {
   const [casualRules, setCasualRules] = useState({leaderboard: true, multiplier: false, survival: false, mystery: false});
   const [allowPracticeCopy, setAllowPracticeCopy] = useState(quiz?.allowPracticeCopy !== false);
+  const [timeInput, setTimeInput] = useState(() => sharedQuestionTime(quiz.questions));
   const moderatorDialog = useRef(null);
   const official = quizType === 'official' && canOfficial;
   const effectiveMode = official ? 'official' : 'casual';
-  const duration = quiz.questions.reduce((sum, question) => sum + (Number(question[3]?.time) || 20), 0);
+  const questionTime = parseQuestionTime(timeInput);
+  const validTime = questionTime !== null;
+  const duration = (questionTime ?? 0) * quiz.questions.length;
   const minutes = Math.floor(duration / 60);
   const seconds = String(duration % 60).padStart(2, '0');
 
@@ -36,7 +39,7 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
         </div>
         <dl className="gs-metrics">
           <div><dt>Questions</dt><dd>{quiz.questions.length}</dd></div>
-          <div><dt>Total time</dt><dd>{minutes}:{seconds}</dd></div>
+          <div><dt>Total time</dt><dd>{validTime ? `${minutes}:${seconds}` : '—'}</dd></div>
           <div><dt>Points</dt><dd>{totalPoints(quiz)}</dd></div>
         </dl>
       </div>
@@ -51,6 +54,15 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
             Switch to {official ? 'Casual' : 'Official'}
           </button>}
         </div>
+        <label className="gs-option gs-timer">
+          <span className="gs-option-copy">
+            <strong>Seconds per question</strong>
+            <small id="gs-timer-help">Use a whole number from {MIN_QUESTION_TIME} to {MAX_QUESTION_TIME} for every question.</small>
+          </span>
+          <input type="number" aria-label="Seconds per question" aria-describedby="gs-timer-help"
+            aria-invalid={!validTime || undefined} min={MIN_QUESTION_TIME} max={MAX_QUESTION_TIME} step={1}
+            value={timeInput} onChange={event => setTimeInput(event.target.value)}/>
+        </label>
         {!official && <div role="group" aria-label="Casual features" className="gs-options">
           {casualOptions.map(([key, label, hint]) => (
             <label className="gs-option" key={key}>
@@ -78,8 +90,8 @@ export function GameSetup({quiz, quizType, onQuizTypeChange, moderators, setMode
         onClick={() => moderatorDialog.current.showModal()}>
         Moderator preview{moderators.length > 0 && ' (' + moderators.length + ')'}
       </button>
-      <button type="button" className="green gs-create"
-        onClick={() => onCreate(official ? {mode: effectiveMode, allowPracticeCopy} : {...casualRules, mode: effectiveMode, allowPracticeCopy})}>
+      <button type="button" className="green gs-create" disabled={!validTime}
+        onClick={() => onCreate({...(!official && casualRules), mode: effectiveMode, allowPracticeCopy, questionTime})}>
         Create game lobby <ArrowIcon direction="right" size={19}/>
       </button>
     </div>

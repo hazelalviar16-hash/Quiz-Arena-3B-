@@ -15,14 +15,20 @@ test('distributed room, all question types, affinity, timing, cache, recovery an
  const question=(type,choices,answer,text)=>[text,choices,answer,{type,time:8,points:10}];
  const timedQuiz = {
    title: 'Automatic advance',
-   questions: ['First question', 'Final question'].map(text => [text, ['A', 'B'], 0, {time:5}]),
+   questions: [
+     ['First question', ['A', 'B'], 0, {time:10}],
+     ['Final question', ['A', 'B'], 0, {time:20}],
+   ],
  };
- const timingRoom = await ok(base + '/rooms', {quiz:timedQuiz});
+ const timingRoom = await ok(base + '/rooms', {quiz:timedQuiz, rules:{questionTime:5}});
+ assert.equal(timingRoom.rules.questionTime, 5);
  const timingHost = {code:timingRoom.code, hostToken:timingRoom.hostToken};
  const timingPlayer = await ok(base + '/join', {code:timingRoom.code, player:player(), name:'Timer player', node:'A'});
  const playerState = () => ok(timingPlayer.url + '/player/state', {token:timingPlayer.token});
  const firstRound = await ok(base + '/host/advance', {...timingHost, stage:-1});
+ assert.equal(firstRound.end - firstRound.start, 5000);
  await wait(firstRound.start - Date.now() + 100);
+ assert.equal((await playerState()).question.seconds, 5);
  await ok(base + '/host/pause', timingHost);
  await wait(firstRound.end - Date.now() + 100);
  const held = await playerState();
@@ -41,6 +47,7 @@ test('distributed room, all question types, affinity, timing, cache, recovery an
    return state.stage === 1 && state.phase === 'question' && state;
  });
  assert.equal(finalRound.question.text, 'Final question');
+ assert.equal(finalRound.question.seconds, 5);
  assert.equal(finalRound.end - finalRound.start, 5000);
  assert.equal((await ok(base + '/host/advance', {...timingHost, stage:0})).stage, 1);
  await wait(finalRound.end - Date.now() + 150);

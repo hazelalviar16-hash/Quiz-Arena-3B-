@@ -114,7 +114,6 @@
 
 .gs-options {
   display: grid;
-  margin-top: 14px;
 }
 
 .gs-option {
@@ -141,7 +140,7 @@
 .gs-option strong { font-size: clamp(.875rem, 1.5vw, 1rem); line-height: 1.25; }
 .gs-option small { color: var(--muted); font-size: .75rem; line-height: 1.35; }
 
-.gs-option input {
+.gs-option input[type="checkbox"] {
   position: absolute;
   inset-inline-end: 4px;
   width: 50px;
@@ -149,6 +148,19 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.gs-timer { margin-top: 14px; }
+
+.gs-timer input {
+  width: 5rem;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--gs-border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
 
 .gs-switch {

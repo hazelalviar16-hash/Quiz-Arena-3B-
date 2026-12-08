@@ -4,6 +4,10 @@
 
 Center a compact split panel over a warm spotlight and faded checkerboard floor. Place the pixel wordmark and account form on the left and the burgundy arcade illustration on the right. Cap the desktop card at 1120 pixels wide and keep the frame, artwork, and account switcher in place when moving between Log in and Sign up. The active option and the primary submit button use gold. Keep Continue as guest and its helper text below the login form, with local player and administrator setup links shown when available. On phones, show the form in a single column and hide the decorative artwork.
 
+## Dashboard
+
+Use the shared sidebar and account menu. Place the pixel cabinet and characters at the left of the orange and gold sunburst banner, with the pixel wordmark and greeting centered beside them. Give each live stat its own striped gold, blue, or mint frame. Use red and blue diagonal artwork panels for Multiplayer and Solo Mode with one play action per card. Frame achievements, the seven-day streak, and recent scores as a second row of cards. Stack layout groups on phones.
+
 ## Multiplayer
 
 Place Join and Host Game side by side on desktop and stack them on phones. Use the standalone, high-resolution mint flag and gold arcade scenes. Keep the illustration divider, action title, and arrow aligned across both cards. Each card is a single interactive target.
@@ -26,7 +30,7 @@ On the Saved Quizzes screen, use one full-width list container and place title s
 
 In AI-Assisted, offer PDF and topic as the two sources and keep manual editing available. The PDF flow uses a dialog with a local file picker, a grid of selectable page previews, and a selection summary. The page picker keeps its actions in the footer while previews scroll. The topic form places the topic and question options above the optional notes. On phones, keep the page's Back button and prioritize the controls.
 
-Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup places the illustrated quiz summary beside the scoring rules and Casual switches. Keep the optional moderator preview in a dialog. Create game lobby opens the lobby screen and starts room preparation immediately. Show the room code and QR when ready, or a retry action if preparation fails.
+Use the same four unnumbered progress bars for Quiz type, Prepare quiz, Game setup, and Lobby. Expose the phase labels to screen readers. Game Setup places the illustrated quiz summary beside the scoring rules, the shared time limit per question, and the Casual switches. The total time reflects the shared limit multiplied by the question count. Keep the optional moderator preview in a dialog. Create game lobby opens the lobby screen and starts room preparation immediately. Show the room code and QR when ready, or a retry action if preparation fails.
 
 ### Host results
 
@@ -34,9 +38,11 @@ Use the host header for the quiz title, player count, and node status. Place the
 
 ## Quiz editor
 
-The Multiplayer and Solo editors use a three-pane desktop workspace. The Quiz pane shows a miniature preview of each question with its type, timer, media indicator, and answer slots. Highlight the selected question in gold and put its Duplicate and Remove actions beside the preview. The list scrolls independently with Add question below it. The center pane holds the active question, media, and answers. The right pane holds question type, time, points, and question actions. On narrower screens the properties follow the editor and can be reached from the Properties button. On phones the Quiz pane uses a question selector.
+The Multiplayer and Solo editors use a three-pane desktop workspace. The Quiz pane shows a miniature preview of each question with its type, media indicator, and answer slots. Highlight the selected question in gold and put its Duplicate and Remove actions beside the preview. The list scrolls independently with Add question below it. The center pane holds the active question, media, and answers. The right pane holds question type, points, and question actions. In Solo, question timers appear in the Quiz pane and are editable in the right pane. On narrower screens the properties follow the editor and can be reached from the Properties button. On phones the Quiz pane uses a question selector.
 
-The header holds the quiz title, preview, local draft status, and the action to finish editing. The title opens the cover controls and, in Solo, subject and folder fields.
+In the Multiplayer editor, Time for all questions appears above the selected question’s controls. The saved value fills the shared time limit in Game Setup. The header holds the quiz title, preview, local draft status, and the action to finish editing. The title opens the cover controls and, in Solo, subject and folder fields.
+
+Question type opens a two-column picker with each arcade sprite centered above its label. Mark the current type with a gold tint and a checkmark. Keep the picker in the property panel’s flow on narrow screens so quiz authors can scroll through the choices.
 
 | Role | Light | Dark |
 | --- | --- | --- |

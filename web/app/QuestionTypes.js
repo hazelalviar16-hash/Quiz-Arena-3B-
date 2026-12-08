@@ -10,5 +10,23 @@ export function changeType(q,t){if(kind(q)===t)return q;const m={...q[3],type:t,
 
 export const points=q=>{const n=Number(q[3]?.points??1);return Number.isFinite(n)?Math.max(0,Math.min(10000,Math.round(n))):1};
 export const totalPoints=quiz=>quiz.questions.reduce((sum,q)=>sum+points(q),0);
+
+export const DEFAULT_QUESTION_TIME = 20;
+export const MIN_QUESTION_TIME = 5;
+export const MAX_QUESTION_TIME = 300;
+
+export function parseQuestionTime(value) {
+  const seconds = Number(value);
+  return Number.isInteger(seconds) && seconds >= MIN_QUESTION_TIME && seconds <= MAX_QUESTION_TIME ? seconds : null;
+}
+
+export function sharedQuestionTime(questions) {
+  return parseQuestionTime(questions[0]?.[3]?.time) ?? DEFAULT_QUESTION_TIME;
+}
+
+export function withSharedQuestionTime(questions, seconds = sharedQuestionTime(questions)) {
+  return questions.map(([text, choices, answer, meta]) => [text, choices, answer, {...meta, time: seconds}]);
+}
+
 export const accuracy=r=>r.total?((r.correctCount??r.score)/r.total):0;
 export const scoreText=r=>`${r.score}/${r.maxPoints??r.total}`;

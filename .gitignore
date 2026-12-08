@@ -29,3 +29,10 @@ Thumbs.db
 *.db
 *.db-*
 .qa-phase2-backup-*/
+
+output/
+build1-screenshots/
+
+.sites-runtime/
+
+FOLDER_NAME_HERE/

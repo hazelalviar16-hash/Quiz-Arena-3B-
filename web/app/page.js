@@ -6,7 +6,7 @@ import './arcade-hub.css';
 import './multiplayer.css';
 import './quiz-editor.css';
 import './gold-lobby.css';
-import {valid,correct,answerText,solution,points,totalPoints,accuracy,scoreText,kind} from './QuestionTypes';
+import {valid,correct,answerText,solution,points,totalPoints,accuracy,scoreText,kind,withSharedQuestionTime} from './QuestionTypes';
 import TypedAnswers from './TypedAnswers';
 import QuizEditor from './QuizEditor';
 import {Photo} from './QuizMedia';
@@ -70,13 +70,18 @@ const nav=[...navGroups.flatMap(g=>g[1]),['profile','Profile','profile'],['setti
 iconPixels.learning=['.......##.......','.....######.....','...##########...','.##############.','...##########...','.....######.##..','.....##..##.##..','.....######.##..','......####..##..','............##..'];
 iconPixels.admin=['....########....','..############..','..##........##..','..##..####..##..','..##..####..##..','..##........##..','...###....###...','....########....','.....######.....','......####......'];
 const badgeNames=['first-win','streak','speedster','champion','perfect-score','explorer','quiz-master','team-player'];
+const dashboardModes = [
+  { destination: 'multiplayer', tag: 'Compete', icon: 'multiplayer', title: 'Multiplayer', description: 'Join a live room, host a quiz, or challenge friends in real time.', action: 'Play Multiplayer', artWidth: 540, artHeight: 200 },
+  { destination: 'solo', tag: 'Practice', icon: 'solo', title: 'Solo Mode', description: 'Practice at your own pace and build confidence one quiz at a time.', action: 'Start Practice', artWidth: 460, artHeight: 254 },
+];
+const dashboardDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const img=(p)=>'/assets/'+p+'.png';
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('qa-retro3-'+k))??d}catch{return d}};
 const write=(k,v)=>{try{localStorage.setItem('qa-retro3-'+k,JSON.stringify(v));return true}catch{return false}};
 const rawRead=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const rawWrite=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const day=()=>{let d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-function Pixel({text}){let x=0,rects=[];for(const c of text){let rows=(glyphs[c]||(c==='?'?'01110/10001/00001/00010/00100/00000/00100':null))?.split('/');if(!rows){x+=4;continue}rows.forEach((r,y)=>[...r].forEach((v,i)=>{if(v==='1')rects.push(<rect key={`${x+i}-${y}`} x={x+i} y={y} width="1" height="1"/>)}));x+=rows[0].length+1}return <svg className="pixel" viewBox={`0 0 ${x} 7`} role="img" aria-label={text} fill="currentColor" shapeRendering="crispEdges">{rects}</svg>}
+function Pixel({text}){let x=0,rects=[];for(const c of text){let rows=(glyphs[c]||(c==='?'?'01110/10001/00001/00010/00100/00000/00100':c==='!'?'11/11/11/11/11/00/11':null))?.split('/');if(!rows){x+=4;continue}rows.forEach((r,y)=>[...r].forEach((v,i)=>{if(v==='1')rects.push(<rect key={`${x+i}-${y}`} x={x+i} y={y} width="1" height="1"/>)}));x+=rows[0].length+1}return <svg className="pixel" viewBox={`0 0 ${x} 7`} role="img" aria-label={text} fill="currentColor" shapeRendering="crispEdges">{rects}</svg>}
 function Avatar({chosen,small=false,transparent=false}){return <div className={'avatar '+(small?'mini':'')+(chosen.soloReward?' qa-avatar-rewarded':'')} role="img" aria-label="Player character">{M.layerOrder.filter(k=>!transparent||k!=='background').map(k=><img key={k} alt="" src={'/'+(M.layers[k].find(a=>a.id===chosen[k])||M.layers[k][0]).src}/>)}<SoloReward id={chosen.soloReward}/></div>}
 // Presentation and optional local sound only; App retains all scoring and timing.
 function PracticeArcade({game,idx,seconds,answer,score,responses,chosen,user,pick,next,exit,paused,togglePause,onBookmark,bookmarked,preferences,onMystery}){
@@ -118,7 +123,25 @@ export default function App(){
 const [ready,setReady]=useState(false),[user,setUser]=useState(null),[screen,setScreen]=useState('dashboard'),[theme,setTheme]=useState('light'),[dark,setDark]=useState(false),[collapsed,setCollapsed]=useState(false),[chosen,setChosen]=useState(defaults),[quizzes,setQuizzes]=useState([sample]),[history,setHistory]=useState([]),[streak,setStreak]=useState(1),[notice,setNotice]=useState(''),[name,setName]=useState(''),[register,setRegister]=useState(false),[code,setCode]=useState(''),[room,setRoom]=useState(null),[draft,setDraft]=useState({title:'',questions:[blank()]}),[topic,setTopic]=useState(''),[game,setGame]=useState(null),[idx,setIdx]=useState(0),[seconds,setSeconds]=useState(20),[answer,setAnswer]=useState(null),[score,setScore]=useState(0),[mode,setMode]=useState('solo'),[result,setResult]=useState(null);
 const [menu,setMenu]=useState(false),[search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[sort,setSort]=useState('recent'),[favorites,setFavorites]=useState([]),[preview,setPreview]=useState(null),[editing,setEditing]=useState(null),[libraryEdit,setLibraryEdit]=useState(false),[responses,setResponses]=useState([]),[review,setReview]=useState(null);const accountRef=useRef(null);
 const [joinFromLink,setJoinFromLink]=useState('');
-useEffect(()=>{let c=new URLSearchParams(location.search).get('room');if(!c){try{c=JSON.parse(localStorage.getItem('qa-live-active')||'null')?.code}catch{}}if(c&&/^\d{6}$/.test(c)){setJoinFromLink(c);setCode(c);setScreen('join')}},[]);
+useEffect(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('leaveRoom') === '1') {
+    localStorage.removeItem('qa-live-active');
+    window.history.replaceState(window.history.state, '', location.pathname);
+    setScreen('multiplayer');
+    return;
+  }
+
+  let roomCode = params.get('room');
+  if (!roomCode) {
+    try { roomCode = JSON.parse(localStorage.getItem('qa-live-active') || 'null')?.code; } catch {}
+  }
+  if (roomCode && /^\d{6}$/.test(roomCode)) {
+    setJoinFromLink(roomCode);
+    setCode(roomCode);
+    setScreen('join');
+  }
+}, []);
 const [soloMode,setSoloMode]=useState('practice');
 const [practiceQuiz,setPracticeQuiz]=useState(null),[paused,setPaused]=useState(false),[resumeSession,setResumeSession]=useState(null),[bookmarks,setBookmarks]=useState({}),[soloPrefs,setSoloPrefs]=useState({goal:3,keyboard:true,reminderTime:'18:00'}),[soloReminder,setSoloReminder]=useState(false),[soloReview,setSoloReview]=useState(null);
 const [studyLog,setStudyLog]=useState([]),[syncStatus,setSyncStatus]=useState(''),[syncPulse,setSyncPulse]=useState(0),[studyDueOnly,setStudyDueOnly]=useState(false),[scheduleVersion,setScheduleVersion]=useState(0);const syncLatest=useRef(null);syncLatest.current={quizzes,history,studyLog,screen};
@@ -308,6 +331,7 @@ async function saveQuiz(requestedStatus=null){
   const nextStatus=requestedStatus||'published';
   let q={
     ...draft,
+    questions:withSharedQuestionTime(draft.questions),
     id:editing||Date.now().toString(),
     quizType:draft.quizType||hostQuizType||'casual',
     allowPracticeCopy:draft.allowPracticeCopy!==false,
@@ -371,7 +395,107 @@ const hostPhase = {
   saved: 'quiz', setup: 'setup', lobby: room?.host ? 'lobby' : undefined,
 }[screen];
 return <div className={'shell '+(editingQuiz?' qa-editor-shell ':'')+(collapsed&&!editingQuiz?'collapsed':'')+(screen==='game'?' playing':'')+(screen==='game'&&mode==='solo'?' qa-focus-shell':'')+(screen==='dashboard'?' hub-dashboard':'')+(screen==='setup'?' qa-host-setup':'')+(focusedHostRoom?' qa-host-lobby-shell':'')}>{!editingQuiz&&!focusedHostRoom&&<aside><div className="brand"><img src={img('brand/'+(collapsed?'app-icon':dark?'logo-dark':'logo'))} alt="Quiz Arena"/><button title={collapsed?"Expand sidebar":"Collapse sidebar"} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v14H4z M9 5v14"/><path d={collapsed?"m12 9 3 3-3 3":"m15 9-3 3 3 3"}/></svg></button></div><nav className="hub-nav">{visibleNavGroups.map(([group,items])=><div className="hub-nav-group" key={group}><small>{group}</small>{items.map(([id,label,i])=><button key={id} title={label} aria-label={label} aria-current={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'page':undefined} className={(screen===id||id==='solo'&&['soloCreate','soloManual','soloAI','soloBank','soloSetup','soloMaterial','soloFlashcards','soloProgress','soloReview','study'].includes(screen)||id==='multiplayer'&&['join','hostType','libraryHostType','host','manual','ai','bank','saved','lobby','setup','moderator','edgeHost'].includes(screen))?'active':''} onClick={()=>go(id)}><ArenaIcon name={i}/><span>{label}</span></button>)}</div>)}</nav></aside>}<main className={screen==='game'?'game-main':screen==='dashboard'?'dashboard-main':''}>{!editingQuiz&&!focusedHostRoom&&!focusedJoinRoom&&<header className="qa-global-page-header"><div className="qa-page-heading"><div id="qa-page-back-slot" className="qa-page-back-slot"/><h1>{visibleNav.find(n=>n[0]===screen)?.[1]||({soloCreate:'Create Quiz',soloSetup:'Practice Setup',soloMaterial:'Learning Materials',soloFlashcards:'Flashcard Builder',soloProgress:'Progress & Rewards',soloReview:'Attempt Review',soloManual:'Quiz editor',soloAI:'AI-Assisted',soloBank:'Question Bank',hostType:'Host Game',libraryHostType:'Host Game',libraryCreateType:'Create Quiz',host:'Host Game',join:'Join Game',manual:'Quiz editor',ai:'AI-Assisted',saved:'Saved Quizzes',lobby:'Game lobby',edgeHost:'Game lobby',bank:'Question Bank',study:'Study Deck',setup:'Game Setup',moderator:'Session Control',admin:'Admin & Access',approvals:'Quiz Approvals',game:'Quiz in progress',results:'Results'}[screen])}{screen==='host'&&<span className="mp-host-mode">{hostQuizType==='official'?'Official Quiz':'Casual Quiz'}</span>}</h1></div><div className="header-tools account-wrap qa-account" ref={accountRef}><button className="player-chip qa-account-trigger" type="button" aria-expanded={menu} aria-controls="account-dropdown" onClick={()=>setMenu(v=>!v)}><Avatar chosen={chosen} small/><span>{user.name}</span><svg className="qa-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>{menu&&<div className="account-dropdown qa-account-menu" id="account-dropdown" aria-label="Account options"><small>{ROLE_LABELS[user.role]||'ACCOUNT'}</small><button type="button" onClick={()=>go('profile')}><ArenaIcon name="profile"/><span>My Profile</span></button><button type="button" onClick={()=>go('settings')}><ArenaIcon name="settings"/><span>Settings</span></button>{canManageAccounts&&<button type="button" onClick={()=>go('admin')}><ArenaIcon name="admin"/><span>Admin &amp; Access</span></button>}<div className="qa-menu-divider"/><button type="button" className="qa-signout" onClick={()=>{if(confirm('Sign out of this profile?')){if(user?.cloud)signOutSupabase();setMenu(false);setUser(null);setName('');setHostQuizType('casual');setPendingQuiz(null);setRoom(null);setScreen('dashboard');setNotice('')}}}><ArenaIcon name="logout"/><span>Sign out</span></button></div>}</div></header>}
-{screen==='dashboard'&&<><div className="card hero"><div className="hero-copy"><h2 className="welcome-title" aria-label="Welcome to Quiz Arena"><span className="welcome-ribbon">WELCOME TO</span><span className="welcome-wordmark"><Pixel text="QUIZ ARENA"/></span></h2><p>Good to see you, {user.name}. Ready to play?</p></div><div className="hero-art"><span className="arcade-spark spark-one" aria-hidden="true"/><span className="arcade-spark spark-two" aria-hidden="true"/><img className="machine" src={img('illustrations/arcade-machine')} alt="Arcade machine"/><div className="mascot"><Avatar chosen={chosen} transparent/></div></div></div><div className="arcade-score-row">{[['flame','Daily streak',`${streak} day${streak===1?'':'s'}`],['trophy','Completed quizzes',history.length],['book','Saved quizzes',quizzes.length]].map(([i,n,v])=><article className={`arcade-score-tile arcade-score-${i}`} key={i}><span className="arcade-score-icon"><ArenaIcon name={i}/></span><span className="arcade-score-label">{n}</span><strong className="arcade-score-value">{v}</strong></article>)}</div><div className="section-line"><h2>Choose your arena</h2></div><div className="grid two">{[['multi','Multiplayer','Compete','Join a room or host a quiz.','red','multiplayer'],['solo','Solo Mode','Practice','Practice at your own pace.','blue','solo']].map(([c,n,t,d,b,s])=><article className={'card mode '+c} key={s}><div><span className="mode-tag">{t}</span><h3>{n}</h3><p>{d}</p><button className={b} onClick={()=>go(s)}>{s==='solo'?'Start practice':'Play multiplayer'} →</button></div><div className="mode-art" aria-hidden="true"><Avatar chosen={chosen} transparent/>{s==='multiplayer'&&<Avatar chosen={{...defaults,outfit:M.layers.outfit[1].id,hair:M.layers.hair[8].id}} transparent/>}<img className="mode-symbol" src={img('illustrations/'+s)} alt=""/></div></article>)}</div><div className="section-line"><h2>Player progress</h2></div><div className="grid three progress-grid"><article className="card"><h3>Achievements</h3><div className="badges">{badgeNames.slice(0,4).map(b=><img key={b} src={img('badges/'+b+(unlocked(b)?'':'-locked'))} alt={b}/>)}</div><button onClick={()=>go('achievements')}>View badges →</button></article><article className="card"><h3>Daily streak</h3><div className="days">{Array.from({length:7},(_,i)=><span key={i} className={i<Math.min(streak,7)?'earned':'unearned'}>{i+1}</span>)}</div><small>{streak} consecutive day{streak===1?'':'s'}</small></article><article className="card"><h3>Recent activity</h3>{history.length?<div className="activity">{history.slice(0,2).map((r,i)=><p key={i}>{r.title} <b>{scoreText(r)}</b></p>)}</div>:<div className="empty"><img src={img('illustrations/empty-activity')} alt=""/><div><b>No recent quizzes</b><br/><small>Your results appear here.</small></div></div>}<button className="hub-history-link" onClick={()=>go('learning')}>View history →</button></article></div></>}
+{screen === 'dashboard' && <>
+  <section className="dashboard-welcome" aria-labelledby="dashboard-welcome-title">
+    <img className="dashboard-welcome-art" src="/assets/illustrations/dashboard-welcome.webp"
+      width="699" height="468" alt="" fetchPriority="high"/>
+    <div className="dashboard-welcome-copy">
+      <h2 id="dashboard-welcome-title" aria-label="Welcome to Quiz Arena">
+        <span className="dashboard-welcome-kicker" aria-hidden="true"><Pixel text="WELCOME TO"/></span>
+        <span className="dashboard-welcome-mark" aria-hidden="true"><Pixel text="QUIZ ARENA!"/></span>
+      </h2>
+      <p>Good to see you, {user.name}. Ready to play?</p>
+    </div>
+  </section>
+
+  <section className="dashboard-stats" aria-label="Quiz activity summary">
+    {[
+      ['flame', 'Daily streak', streak + ' day' + (streak === 1 ? '' : 's'), 'Consecutive days active'],
+      ['trophy', 'Completed quizzes', history.length,
+        history.length ? Math.round(history.reduce((sum, result) => sum + accuracy(result), 0) * 100 / history.length) + '% avg accuracy' : 'Your attempts so far'],
+      ['book', 'Saved quizzes', quizzes.length, 'In your Study Library'],
+    ].map(([iconName, label, value, detail]) => (
+      <article className={'dashboard-stat dashboard-stat-' + iconName} key={iconName}>
+        <ArenaIcon name={iconName}/>
+        <div><h3>{label}</h3><p>{detail}</p></div>
+        <strong>{value}</strong>
+      </article>
+    ))}
+  </section>
+
+  <section className="dashboard-modes" aria-label="Choose your arena">
+    {dashboardModes.map(({ destination, tag, icon, title, description, action, artWidth, artHeight }) => (
+      <article className={'dashboard-mode dashboard-mode-' + destination} key={destination}>
+        <div className="dashboard-mode-copy">
+          <span className="dashboard-mode-tag"><ArenaIcon name={icon}/>{tag}</span>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+        <div className="dashboard-mode-action">
+          <img src={'/assets/illustrations/dashboard-' + destination + '.webp'} width={artWidth} height={artHeight} alt=""/>
+          <button type="button" onClick={() => go(destination)}>
+            {action} <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    ))}
+  </section>
+
+  <section className="dashboard-progress" aria-label="Player progress">
+    <article className="dashboard-panel">
+      <div className="dashboard-panel-heading">
+        <h3>Achievements</h3>
+        <span>{badgeNames.filter(unlocked).length} / {badgeNames.length} unlocked</span>
+      </div>
+      <progress className="dashboard-meter" max={badgeNames.length} value={badgeNames.filter(unlocked).length} aria-label="Achievements unlocked"/>
+      <div className="dashboard-badges">
+        {badgeNames.slice(0, 4).map(badge => {
+          const earned = unlocked(badge);
+          const label = badge.replaceAll('-', ' ');
+          return <div key={badge} className={earned ? 'earned' : undefined}>
+            <img src={img('badges/' + badge + (earned ? '' : '-locked'))} alt={label + (earned ? ', earned' : ', locked')}/>
+            {earned && <span aria-hidden="true">{label}</span>}
+          </div>;
+        })}
+      </div>
+      <button type="button" onClick={() => go('achievements')}>View badges <span aria-hidden="true">→</span></button>
+    </article>
+    <article className="dashboard-panel">
+      <div className="dashboard-panel-heading">
+        <h3>Daily streak</h3>
+        <span>{streak} consecutive day{streak === 1 ? '' : 's'}</span>
+      </div>
+      <progress className="dashboard-meter" max="7" value={Math.min(streak, 7)} aria-label="Seven-day streak progress"/>
+      <div className="dashboard-days" aria-hidden="true">
+        {Array.from({length: 7}, (_, index) => (
+          <span key={index} className={index < streak ? 'earned' : undefined}>{index + 1}</span>
+        ))}
+      </div>
+    </article>
+    <article className="dashboard-panel">
+      <h3>Recent activity</h3>
+      {history.length ? (
+        <div className="dashboard-activity">
+          {history.slice(0, 2).map((result, index) => {
+            const date = Date.parse(result.date);
+            return <div key={result.id || index}>
+              <span>{result.title}</span><b>{scoreText(result)}</b>
+              {Number.isFinite(date) && <time dateTime={new Date(date).toISOString()}>{dashboardDate.format(date)}</time>}
+            </div>;
+          })}
+        </div>
+      ) : (
+        <div className="dashboard-empty">
+          <img src={img('illustrations/empty-activity')} alt=""/>
+          <p>No recent quizzes</p>
+        </div>
+      )}
+      <button type="button" onClick={() => go('learning')}>
+        View full history <span aria-hidden="true">→</span>
+      </button>
+    </article>
+  </section>
+</>}
 {screen==='multiplayer'&&<MultiplayerChoices onChoose={go} canHost={canHostGames} isAdmin={user?.role==='admin'}/>}
 {screen==='join'&&<EdgeJoin onPractice={openPractice} onSavePractice={savePracticeCopy} getSavedPractice={id=>quizzes.find(q=>q.id===id)} canSavePractice={canCopyForPractice} onActiveChange={setJoinedLiveRoom} user={user} Avatar={Avatar} chosen={chosen} Pixel={Pixel} dark={dark} initialCode={joinFromLink} onResult={r=>setHistory(h=>[r,...h])} onBack={()=>{setJoinedLiveRoom(false);setJoinFromLink('');if(location.search)window.history.replaceState({},'',location.pathname);go('multiplayer')}}/>}
 {hostPhase&&<HostProgress phase={hostPhase}/>}

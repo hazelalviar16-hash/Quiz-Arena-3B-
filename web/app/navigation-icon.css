@@ -15,21 +15,34 @@ html body .shell button.qa-nav-icon:focus-visible{outline:3px solid #6588ee;outl
 
 /* Shared page-heading navigation. Gameplay and study-session controls remain local. */
 .shell main>header .qa-page-heading{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.shell main>header .qa-page-heading h1{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.shell main>header .qa-page-heading h1{overflow-wrap:anywhere}
 .qa-page-back-slot{display:flex;align-items:center;flex:none}
 .qa-page-back-slot:empty{display:none}
 html body .shell .qa-page-back-slot button.qa-nav-icon{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex-basis:40px}
 .la-banner.qa-nav-banner.qa-header-nav-banner{display:block;padding:20px 24px}
 .la-header-nav-banner h2{margin:5px 0 8px}
 .la-header-nav-banner p{margin:0;line-height:1.45}
-@media(max-width:600px){.shell main>header .qa-page-heading{gap:8px}.shell main>header .qa-page-heading h1{font-size:clamp(17px,4.5vw,24px)}.la-banner.qa-nav-banner.qa-header-nav-banner{padding:16px}}
+@media(max-width:600px){.shell main>header .qa-page-heading{gap:8px}.la-banner.qa-nav-banner.qa-header-nav-banner{padding:16px}}
 
 /* Outermost-left page navigation: keep the title and button on one row. */
 html body .shell main:not(.game-main)>header.qa-global-page-header{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important}
 html body .shell main>header.qa-global-page-header>.qa-page-heading{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;order:0!important}
 html body .shell .qa-global-page-header .qa-page-back-slot:not(:empty){display:flex!important;position:static!important;flex:0 0 42px!important;width:42px!important;margin:0!important;padding:0!important;align-items:center!important;order:-1!important}
 html body .shell .qa-global-page-header .qa-page-back-slot:empty{display:none!important}
-html body .shell .qa-global-page-header .qa-page-heading>h1{flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;align-self:center!important;text-align:left!important;line-height:1.2!important}
+html body .shell main > header.qa-global-page-header > .qa-page-heading > h1 {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  margin: 0 !important;
+  align-self: center !important;
+  text-align: left !important;
+  color: var(--ink);
+  font-family: system-ui, "Segoe UI", sans-serif;
+  font-size: clamp(23px, 2.05vw, 46px);
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.2 !important;
+}
 html body .shell .qa-global-page-header .header-tools{flex:0 0 auto!important;order:1!important}
 html body .shell .qa-global-page-header .qa-page-back-slot button.qa-nav-icon{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;flex:0 0 42px!important}
 html body .shell .qa-p2-header,html body .shell .play-top{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;flex-wrap:nowrap!important}
