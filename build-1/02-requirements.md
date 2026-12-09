@@ -1,6 +1,5 @@
 # 02 — Business requirements 
 
-Traceability. Requirements reference the Orientation brief (p. 10 for K1–K9 and p. 15 for F1–F5 and the edge minimum) and the Build 1 brief (p. 12). Workflow IDs W01–W10 are defined in [01-workflow.md](01-workflow.md). The table contains 24 Must requirements and 1 Should requirement.
 
 | ID | Priority | Workflow | Coverage | Requirement | Business rule / acceptance |
 |---|---|---|---|---|---|

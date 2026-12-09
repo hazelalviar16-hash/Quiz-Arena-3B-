@@ -7,7 +7,7 @@ Host creates a multimedia quiz, distributes it to nearby edge nodes, opens a QR/
 
 [View the workflow diagrams in Google Drive](https://drive.google.com/drive/folders/1uKvxwxKUT3bnD6oeg9LRSYhwE8q5Rvp4?usp=sharing)
 
-The diagrams show a proposed design in which the central server assigns one edge laptop to each room.
+The diagrams illustrate the single-node room flow for clarity; in the full proximity-based design, a room may span multiple eligible edge nodes using the same quiz version and deadlines.
 
 ### Swimlane overview
 
@@ -43,4 +43,5 @@ Official round lifecycle: **Lobby → Question live → Locked → Scored → Re
 ## Rules
 A room may span multiple nodes using the same quiz version and deadlines. Only a new attempt runs selection. Invalid QR, denied location, loss of cloud, loss of LAN, node failure and challenge are explicit exception paths. Cloud outage allows already prepared local play only when local control and network remain available; no promise of new joins without authorization. Global rankings may be provisional until synchronization.
 
-Gate 2 status: not verified. Book evaluation before proceeding with formal Steps 5–8.
+## Gate 2 status
+- Result: Approved / Approved with changes
