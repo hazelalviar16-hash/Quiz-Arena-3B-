@@ -1,51 +1,76 @@
-.ach{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.ach{isolation:isolate;--pixel:var(--font-pixel,ui-monospace,Consolas,"Courier New",monospace);position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 
 /* ---------- top row: count + filters ---------- */
+.ach::before{content:'';position:absolute;inset:-8px 0 0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(32,29,25,.09) 2px,transparent 2.5px);background-size:26px 26px;animation:ach-drift 9s linear infinite}
 .ach-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
-.ach-summary{flex:1 1 380px;max-width:520px;display:flex;align-items:center;gap:18px;padding:12px 18px;border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:3px 4px var(--shadow)}
+.ach-summary{animation:ach-in .4s steps(5) backwards;position:relative;overflow:hidden;flex:1 1 380px;max-width:520px;display:flex;align-items:center;gap:18px;padding:12px 18px;border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:3px 4px var(--shadow)}
+.ach-summary.clear{background:#ffe9a3}
 .ach-total{display:grid;gap:2px;padding-right:18px;border-right:2px dashed color-mix(in srgb,var(--line) 35%,transparent);text-align:center}
-.ach-total strong{font-size:32px;line-height:1;font-weight:900;letter-spacing:-1px}
+.ach-tick{display:inline-block;animation:ach-tick .22s steps(3)}
+.ach-total strong{font-family:var(--pixel);font-size:30px;line-height:1;font-weight:900;letter-spacing:-1px;min-width:2.4ch}
 .ach-total strong span{font-size:18px;font-weight:800;opacity:.45;letter-spacing:0}
 .ach-total small{font-size:13px;opacity:.7}
 .ach-sum-main{flex:1;min-width:0;display:grid;gap:8px}
 .ach-seg.ach-meter{height:22px;gap:5px}
 .ach-seg.ach-meter i{border-radius:4px;background:var(--bg);box-shadow:inset 0 3px 0 rgba(32,29,25,.12)}
-.ach-seg.ach-meter i.on{background:var(--yellow);box-shadow:inset 0 4px 0 rgba(255,255,255,.5),inset 0 -4px 0 rgba(32,29,25,.18)}
-.ach-next{margin:0;font-size:13px;opacity:.8}
+.ach-seg.ach-meter i.on{background:var(--yellow);animation-delay:calc(400ms + var(--n)*120ms)}
+.ach-next{margin:0;font-size:13px;opacity:.85;animation:ach-type 1.1s steps(26) .7s backwards}
+.ach-cursor{display:inline-block;width:1.3em;font-size:11px;animation:ach-nudge 1s ease-in-out infinite}
+.ach-summary.clear{animation:ach-bounce .6s steps(6),ach-flash .5s steps(2) .6s 3}
+.ach-summary.clear .ach-cursor{font-size:14px;animation:ach-spin 1.6s steps(8) infinite}
+.ach-summary.clear .ach-next{opacity:1}
+.ach-summary.clear .ach-next b{letter-spacing:1px}
 .ach-next b{font-weight:800}
-.ach-filters{display:flex;gap:8px;flex-wrap:wrap}
-.ach-filters button{display:inline-flex;align-items:center;gap:8px}
-.ach-filters .ach-n{font:800 12px ui-monospace,Consolas,monospace;min-width:20px;padding:1px 5px;border-radius:999px;background:rgba(32,29,25,.1);text-align:center}
+.ach-filters{display:flex;gap:8px;flex-wrap:wrap;animation:ach-in .4s steps(5) .12s backwards}
+.ach-filters button{transition:transform .12s steps(2)}
+.ach-filters button:hover{transform:translate(-1px,-2px)}
+.ach-filters button:active{transform:translate(2px,3px);box-shadow:none}
+.ach-filters button[aria-pressed=true]{animation:ach-tick .25s steps(3)}
 .ach-filters button[aria-pressed=true]{background:var(--yellow);color:#201d19}
-.ach-filters button[aria-pressed=true] .ach-n{background:#201d19;color:var(--yellow)}
 
 /* ---------- badge cards ---------- */
 .ach-grid{margin:0}
-.ach-card{position:relative;display:flex;flex-direction:column;animation:ach-in .45s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i)*70ms)}
+.ach-card{position:relative;display:flex;flex-direction:column;animation:ach-in .4s steps(5) backwards;animation-delay:calc(var(--i)*80ms)}
 .ach-card.done{background:color-mix(in srgb,var(--green,#4caf50) 14%,var(--surface))}
 .ach-card.soon{border-style:dashed;background:transparent;box-shadow:none}
-.ach-card.fresh{animation:ach-in .45s cubic-bezier(.2,.9,.3,1.2) backwards calc(var(--i)*70ms),ach-pulse 1.2s ease-out 1s 3}
+.ach-card{transition:transform .15s steps(3),box-shadow .15s steps(3)}
+.ach-card:not(.soon):hover{transform:translate(-2px,-3px);box-shadow:5px 7px var(--shadow)}
+.ach-card:not(.soon):active{transform:translate(2px,3px);box-shadow:1px 1px var(--shadow)}
+.ach-head{position:relative}
+.ach-card.done .ach-badge{animation:ach-float 2.8s ease-in-out calc(var(--i)*.35s) infinite,ach-flip .8s steps(8) calc(.9s + var(--i)*.12s) 1}
+.ach-card.done .ach-head::before,.ach-card.done .ach-head::after{content:'\2726';position:absolute;color:var(--yellow);text-shadow:1px 1px 0 var(--line);pointer-events:none;animation:ach-twinkle 2.4s ease-in-out infinite;animation-delay:calc(1.6s + var(--i)*.3s)}
+.ach-card.done .ach-head::before{left:54px;top:-6px;font-size:16px}
+.ach-card.done .ach-head::after{left:4px;top:46px;font-size:11px;animation-delay:calc(2.2s + var(--i)*.3s)}
+.ach-card.fresh{animation:ach-in .4s steps(5) backwards calc(var(--i)*80ms),ach-pulse 1.2s steps(6) 1s 3}
 
 .ach-head{display:flex;justify-content:space-between;align-items:flex-start}
 .ach-card.soon .ach-badge{opacity:.55}
 .ach-card h3{margin-bottom:4px}
 .ach-card small{line-height:1.4}
-.ach-new{margin-left:8px;border:2px solid #201d19;background:var(--red);color:#201d19;font-size:10px;font-weight:900;letter-spacing:1px;padding:0 6px;line-height:1.5;vertical-align:middle}
+.ach-new{margin-left:8px;font-family:var(--pixel);border:2px solid #201d19;background:var(--red);color:#201d19;font-size:10px;font-weight:900;letter-spacing:1px;padding:0 6px;line-height:1.5;vertical-align:middle}
 
 /* "coming soon" reads as a tag, not as a hint */
 .ach-card.soon small{align-self:flex-start;margin-top:6px;padding:2px 10px;border:2px dashed var(--line);border-radius:999px;font-weight:700;opacity:.75}
 
 /* status coin (lock / check) */
-.ach-coin{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--line);border-radius:50%;background:var(--panel,#f3e7cc);box-shadow:2px 2px var(--shadow)}
-.ach-card.done .ach-coin{background:var(--green,#4caf50)}
+.ach-coin{position:relative;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--line);border-radius:50%;background:var(--panel,#f3e7cc);box-shadow:2px 2px var(--shadow)}
+.ach-card.done .ach-coin{background:var(--green,#4caf50);animation:ach-stamp .4s steps(5) backwards;animation-delay:calc(var(--i)*80ms + 350ms)}
+.ach-card.done .ach-coin::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--green,#4caf50);opacity:0;animation:ach-ring 2.6s ease-out infinite;animation-delay:calc(2s + var(--i)*.3s)}
+.ach-card.locked:not(.soon) .ach-coin{animation:ach-jiggle 5s ease-in-out infinite;animation-delay:calc(2s + var(--i)*.6s)}
+.ach-card.soon small{animation:ach-breathe 2.6s ease-in-out infinite}
+.ach-card.locked:not(.soon):hover .ach-coin{animation:ach-wiggle .4s steps(4)}
+.ach-card.fresh .ach-coin::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;opacity:0;background:var(--yellow);box-shadow:0 -24px var(--yellow),0 24px var(--yellow),-24px 0 var(--yellow),24px 0 var(--yellow),17px 17px var(--red),-17px 17px var(--red),17px -17px var(--red),-17px -17px var(--red);animation:ach-burst .7s steps(6) 1s 2 forwards}
 .ach-card .ach-coin img{width:15px;height:15px;image-rendering:pixelated}
 
 /* ---------- progress: segmented bar (shared by cards and the summary) ---------- */
 .ach-prog{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:18px}
-.ach-count{flex:none;font:800 13px ui-monospace,Consolas,monospace;white-space:nowrap}
+.ach-count{flex:none;font:800 13px var(--pixel);white-space:nowrap}
 .ach-seg{flex:1;min-width:0;display:flex;gap:4px;height:14px}
 .ach-seg i{flex:1;min-width:0;box-sizing:border-box;border:2px solid var(--line);border-radius:3px;background:var(--bg)}
-.ach-seg i.on{background:var(--yellow);transform-origin:bottom;animation:ach-pop .3s backwards;animation-delay:calc(var(--i,0)*70ms + var(--n)*60ms + 400ms)}
+.ach-seg i{position:relative;overflow:hidden}
+.ach-seg i.on::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 38%,rgba(255,255,255,.8) 50%,transparent 62%);transform:translateX(-130%);animation:ach-glint-loop 6s steps(24) infinite;animation-delay:calc(1.1s + var(--n)*120ms + var(--i,0)*80ms)}
+.ach-seg i.on{background:var(--yellow);transform-origin:bottom;animation:ach-pop .3s steps(4) backwards;animation-delay:calc(var(--i,0)*80ms + var(--n)*60ms + 400ms)}
+.ach-seg i.on+i:not(.on){animation:ach-slot 1.4s ease-in-out infinite}
 /* green: finished badges, plus Streak and Quiz Master even while in progress */
 .ach-card.done .ach-seg i.on,
 .ach-card.streak .ach-seg i.on,
@@ -53,14 +78,103 @@
 
 .ach-empty{text-align:center;padding:20px}
 
-@keyframes ach-in{from{opacity:0;transform:translateY(14px)}}
-@keyframes ach-pop{from{transform:scaleY(0)}}
+.ach-confetti{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.ach-confetti i{position:absolute;top:-12px;left:var(--x);width:9px;height:9px;background:var(--c);border:2px solid var(--line);box-sizing:border-box;animation:ach-fall 2.8s steps(16) var(--d) 1 forwards}
+
+@keyframes ach-drift{to{background-position:26px 26px}}
+@keyframes ach-glint-loop{0%{transform:translateX(-130%)}16%,100%{transform:translateX(130%)}}
+@keyframes ach-ring{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(2);opacity:0}}
+@keyframes ach-jiggle{0%,86%,100%{transform:none}89%{transform:rotate(-14deg)}92%{transform:rotate(14deg)}95%{transform:rotate(-7deg)}}
+@keyframes ach-breathe{50%{opacity:.4}}
+@keyframes ach-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes ach-tick{50%{transform:scale(1.3)}}
+@keyframes ach-slot{50%{background:color-mix(in srgb,var(--yellow) 40%,var(--bg))}}
+@keyframes ach-flip{to{transform:rotateY(360deg)}}
+@keyframes ach-twinkle{0%,55%,100%{opacity:0;transform:scale(.3) rotate(0)}75%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes ach-float{50%{transform:translateY(-4px)}}
+@keyframes ach-nudge{50%{transform:translateX(3px)}}
+@keyframes ach-spin{to{transform:rotate(360deg)}}
+@keyframes ach-bounce{40%{transform:translateY(-8px)}}
+@keyframes ach-flash{50%{background:#fff}}
+@keyframes ach-glint{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+@keyframes ach-in{from{opacity:0;transform:translateY(-18px)}}
+@keyframes ach-stamp{0%{transform:scale(2.4) rotate(-25deg);opacity:0}60%{transform:scale(.85)}100%{transform:none;opacity:1}}
+@keyframes ach-wiggle{25%{transform:translateX(-3px) rotate(-8deg)}75%{transform:translateX(3px) rotate(8deg)}}
+@keyframes ach-burst{from{transform:scale(.2);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes ach-fall{0%{top:-12px;transform:rotate(0)}85%{opacity:1}100%{top:100%;transform:rotate(300deg);opacity:0}}
+@keyframes ach-pop{0%{transform:scaleY(0);filter:brightness(2)}100%{transform:none;filter:none}}
 @keyframes ach-pulse{0%{box-shadow:3px 4px var(--shadow),0 0 0 0 var(--yellow)}100%{box-shadow:3px 4px var(--shadow),0 0 0 14px transparent}}
 
 @media (prefers-reduced-motion:reduce){
-  .ach-card,.ach-seg i{animation:none!important}
+  .ach::before,.ach *,.ach *::before,.ach *::after,.ach-card,.ach-summary{animation:none!important;transition:none!important}
+  .ach-confetti{display:none}
 }
 @media (max-width:520px){
   .ach-summary{flex-basis:100%;max-width:none;gap:12px;padding:10px 12px}
   .ach-total{padding-right:12px}
 }
+/* ---------- arcade effects: no box sizes or badges are changed ---------- */
+
+/* 1. turn off the moving lights */
+.ach::before{animation:none}                       /* drifting background dots */
+.ach-seg i.on::after{display:none}                 /* light sweeping over the bars */
+.ach-card.done .ach-head::after{display:none}       /* twinkling stars */
+.ach-card.done .ach-coin::before{display:none}     /* pulsing ring on the check */
+
+/* 2. the 3/8 box: soft glow, and the filled bars hop one by one */
+.ach-summary:not(.clear){animation:ach-in .4s steps(5) backwards,ach-glow 3s ease-in-out .6s infinite}
+.ach-seg.ach-meter i.on{animation:ach-pop .3s steps(4) calc(.4s + var(--n)*.12s) backwards,ach-hop 3s ease-in-out calc(1.4s + var(--n)*.15s) infinite}
+
+/* 3. steady corners on the card under the mouse */
+.ach-card:not(.soon)::before{content:'';position:absolute;inset:5px;pointer-events:none;opacity:0;--c:linear-gradient(var(--red),var(--red));background:var(--c) 0 0/14px 3px,var(--c) 0 0/3px 14px,var(--c) 100% 0/14px 3px,var(--c) 100% 0/3px 14px,var(--c) 0 100%/14px 3px,var(--c) 0 100%/3px 14px,var(--c) 100% 100%/14px 3px,var(--c) 100% 100%/3px 14px;background-repeat:no-repeat;transition:opacity .15s}
+.ach-card:not(.soon):hover::before{opacity:1}
+
+/* 4. "LOCKED!" pops out when you click a locked card, then fades */
+.ach-card.locked{cursor:pointer;user-select:none}
+.ach .ach-card.locked::after{content:'LOCKED!';position:absolute;left:50%;top:18px;z-index:6;pointer-events:none;padding:5px 14px;border:2px solid var(--line);border-radius:8px;background:var(--yellow);color:#201d19;box-shadow:3px 3px var(--shadow);font:800 15px var(--pixel);letter-spacing:1px;white-space:nowrap;opacity:0;transform:translateX(-50%) scale(.6);transition:opacity .25s ease .9s,transform .25s ease .9s!important}
+.ach .ach-card.locked:active::after{opacity:1;transform:translateX(-50%) scale(1);transition:none!important}
+
+/* 5. "UNLOCKED!" pops out when you click a finished card */
+.ach-card.done{cursor:pointer;user-select:none}
+.ach .ach-card.done::after{content:'★ UNLOCKED! ★';position:absolute;left:50%;top:18px;z-index:6;pointer-events:none;padding:5px 14px;border:2px solid var(--line);border-radius:8px;background:var(--green,#4caf50);color:#201d19;box-shadow:3px 3px var(--shadow);font:800 15px var(--pixel);letter-spacing:1px;white-space:nowrap;opacity:0;transform:translateX(-50%) scale(.6);transition:opacity .25s ease .9s,transform .25s ease .9s!important}
+.ach .ach-card.done:active::after{opacity:1;transform:translateX(-50%) scale(1);transition:none!important}
+
+/* 6. a little life on hover: the check hops and the bars ripple once */
+.ach-card.done:hover .ach-coin{animation:ach-stamp .4s steps(5) calc(var(--i)*80ms + 350ms) backwards,ach-jump .5s ease}
+.ach-card:hover .ach-prog .ach-seg i.on,
+.ach-card.done:hover .ach-seg i.on{animation:ach-pop .3s steps(4) calc(var(--i,0)*80ms + var(--n)*60ms + 400ms) backwards,ach-hop-once .45s ease calc(var(--n)*50ms)}
+
+/* 7. small, slow movements: the "coming soon" tag sways and the next-badge arrow blinks in colour */
+.ach-card.soon small{animation:ach-sway 3.5s ease-in-out infinite}
+.ach-cursor{color:var(--red)}
+
+@keyframes ach-jump{40%{transform:translateY(-6px) scale(1.12)}70%{transform:translateY(1px)}}
+@keyframes ach-hop-once{45%{transform:translateY(-4px)}}
+@keyframes ach-sway{50%{transform:rotate(-2.5deg)}}
+/* 8. pixel confetti bursts outward when you click a finished card */
+.ach-card.done .ach-head::before{content:'';position:absolute;left:50%;top:18px;width:8px;height:8px;margin:-4px;text-shadow:none;pointer-events:none;background:transparent;animation:none;box-shadow:-110px 0 var(--yellow),110px 0 var(--red),-90px -20px var(--red),90px -20px var(--yellow),-90px 26px var(--green,#4caf50),90px 26px var(--yellow),-40px 34px var(--yellow),40px 34px var(--red),-45px -28px var(--green,#4caf50),45px -28px var(--green,#4caf50);opacity:0;transform:scale(1.35);transition:transform .6s ease-out,opacity .35s ease .35s!important}
+.ach-card.done:active .ach-head::before{opacity:1;transform:scale(.6);transition:none!important}
+
+/* 9. the checks take turns hopping */
+.ach-card.done .ach-coin{animation:ach-stamp .4s steps(5) calc(var(--i)*80ms + 350ms) backwards,ach-bob 4s ease-in-out calc(1.5s + var(--i)*.35s) infinite}
+
+/* 10. a bouncing star in the 3/8 box and a highlighter on the next badge */
+.ach-summary::after{content:'★';position:absolute;right:16px;bottom:10px;font-size:20px;line-height:1;color:var(--yellow);text-shadow:1px 1px 0 var(--line),-1px -1px 0 var(--line),1px -1px 0 var(--line),-1px 1px 0 var(--line);pointer-events:none;animation:ach-star 2.4s ease-in-out infinite}
+.ach-next b{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--yellow) 70%,transparent) 55%);padding:0 2px}
+
+/* 11. cards warm up and the title changes colour under the mouse */
+.ach-card h3,.ach-card:not(.soon){transition:color .2s,background-color .2s,transform .15s steps(3),box-shadow .15s steps(3)}
+.ach-card.locked:not(.soon):hover{background:color-mix(in srgb,var(--yellow) 14%,var(--surface))}
+.ach-card.done:hover{background:color-mix(in srgb,var(--green,#4caf50) 24%,var(--surface))}
+.ach-card:not(.soon):hover h3{color:#b83a26}
+
+@keyframes ach-bob{0%,14%,100%{transform:none}7%{transform:translateY(-5px)}}
+@keyframes ach-star{50%{transform:translateY(-6px) rotate(18deg)}}
+@keyframes ach-glow{0%,100%{box-shadow:3px 4px var(--shadow),0 0 0 0 transparent}50%{box-shadow:3px 4px var(--shadow),0 0 0 5px var(--yellow)}}
+@keyframes ach-hop{0%,24%,100%{transform:none}12%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ach .ach-summary,.ach .ach-seg.ach-meter i.on{animation:none!important}}
+
+/* number bubbles on the filter buttons */
+.ach-filters button{display:inline-flex;align-items:center;gap:8px}
+.ach-filters button .n{font-size:11px;padding:0 6px;border-radius:99px;background:#eee6d3;color:#201d19}
+.ach-filters button[aria-pressed=true] .n{background:#201d19;color:#fff}

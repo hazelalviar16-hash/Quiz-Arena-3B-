@@ -20,6 +20,25 @@ const COMING_SOON=new Set(['speedster','champion']);
 const SEEN_KEY='quiz-arena-seen-badges';
 const FILTERS=[['all','All'],['unlocked','Unlocked'],['locked','Locked']];
 
+// Pieces for the "all clear" confetti. Fixed values so server and client render the same markup.
+const CONFETTI=Array.from({length:22},(_,n)=>({x:(n*37+11)%96+2,d:(n%7)*.14,c:['var(--yellow)','var(--green,#4caf50)','var(--red)','#fff'][n%4]}));
+
+// Arcade-style score: ticks up one point at a time (jumps straight to the value if motion is reduced).
+function useCountUp(target){
+  const [v,setV]=useState(0);
+  useEffect(()=>{
+    if(target<=0){setV(0);return;}
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setV(target);return;}
+    let n=0,timer;
+    const start=setTimeout(()=>{
+      n=1;setV(1);
+      if(target>1)timer=setInterval(()=>{n++;setV(n);if(n>=target)clearInterval(timer);},120);
+    },400);
+    return()=>{clearTimeout(start);clearInterval(timer);};
+  },[target]);
+  return v;
+}
+
 function progressOf(id,{history,streak,accuracy}){
   switch(id){
     case 'first-win':return history.some(r=>r.score>0)?1:0;
@@ -46,8 +65,15 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
     return {id,...meta,soon,done,progress:done?meta.target:Math.max(0,Math.min(raw,meta.target))};
   });
 
+  const available=rows.filter(r=>!r.soon);
+  const complete=available.length>0&&available.every(r=>r.done);   // everything that can be earned is earned
+  const allDone=rows.length>0&&rows.every(r=>r.done);               // nothing left, not even coming-soon
   const doneKey=rows.filter(r=>r.done).map(r=>r.id).join(',');
   const doneCount=rows.filter(r=>r.done).length;
+  // Closest badge to unlocking (ignores finished and coming-soon ones; first in order wins ties).
+  const next=rows.filter(r=>!r.done&&!r.soon).reduce((best,r)=>!best||r.progress/r.target>best.progress/best.target?r:best,null);
+
+  const score=useCountUp(doneCount);
 
   // Mark badges unlocked since the last visit as NEW.
   useEffect(()=>{
@@ -63,25 +89,34 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
     }catch{/* storage unavailable: skip the NEW tags */}
   },[doneKey]);
 
+  const celebrate=complete&&fresh.length>0;   // confetti only on the visit where the last badge landed
   const shown=rows.filter(r=>filter==='all'?true:filter==='unlocked'?r.done:!r.done);
 
-  return <section className="ach" aria-label="Achievements">
+  return <section className={'ach'+(complete?' is-clear':'')} aria-label="Achievements">
+    {celebrate&&<div className="ach-confetti" aria-hidden="true">
+      {CONFETTI.map((p,n)=><i key={n} style={{'--x':p.x+'%','--d':p.d+'s','--c':p.c}}/>)}
+    </div>}
     <div className="ach-top">
-      <div className="ach-summary">
-        <span className="ach-label"><strong>{doneCount} / {rows.length}</strong> unlocked</span>
-        <div className="ach-seg ach-meter" role="progressbar" aria-label="Achievements unlocked" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={doneCount}>
-          {rows.map((r,n)=><i key={r.id} style={{'--n':n}} className={n<doneCount?'on':''}/>)}
+      <div className={'ach-summary'+(complete?' clear':'')}>
+        <div className="ach-total"><strong key={score} className="ach-tick" aria-hidden="true">{score}<span>/{rows.length}</span></strong><small>unlocked</small></div>
+        <div className="ach-sum-main">
+          <div className="ach-seg ach-meter" role="progressbar" aria-label="Achievements unlocked" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={doneCount} aria-valuetext={doneCount+' of '+rows.length+' unlocked'}>
+            {rows.map((r,n)=><i key={r.id} style={{'--n':n}} className={n<doneCount?'on':''}/>)}
+          </div>
+          {(complete||next)&&<p className="ach-next">{complete
+            ?<><span className="ach-cursor" aria-hidden="true">★</span><b>ALL CLEAR!</b>{allDone?' Every badge unlocked.':' New badges are coming soon.'}</>
+            :<><span className="ach-cursor" aria-hidden="true">▶</span>Next up: <b>{next.name}</b>{next.target>1&&<> ({next.progress}/{next.target})</>}</>}</p>}
         </div>
       </div>
       <div className="ach-filters" role="group" aria-label="Filter achievements">
         {FILTERS.map(([key,label])=>
           <button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
-            {label}<span className="ach-n">{key==='all'?rows.length:key==='unlocked'?doneCount:rows.length-doneCount}</span>
+            {label}<span className="n">{key==='all'?rows.length:key==='unlocked'?doneCount:rows.length-doneCount}</span>
           </button>)}
       </div>
     </div>
 
-    <div className="grid three ach-grid">
+    <div key={filter} className="grid three ach-grid">
       {shown.map((r,i)=>{
         const segs=Math.min(r.target,10);
         const filled=Math.round(r.progress/r.target*segs);
