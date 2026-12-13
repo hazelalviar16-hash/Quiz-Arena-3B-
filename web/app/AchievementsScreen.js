@@ -60,6 +60,13 @@ function leftOf(r){
   return ' '+left+' '+unit+(left===1?'':'s')+' to go.';
 }
 
+// What a screen reader says for a card: name, status and progress together.
+function labelOf(r){
+  if(r.soon)return r.name+'. Coming soon.';
+  if(r.done)return r.name+'. Unlocked. '+r.doneText;
+  return r.name+'. Locked. '+r.hint+' Progress: '+r.progress+' of '+r.target+'.';
+}
+
 function progressOf(id,{history,streak,accuracy}){
   switch(id){
     case 'first-win':return history.some(r=>r.score>0)?1:0;
@@ -75,6 +82,13 @@ function progressOf(id,{history,streak,accuracy}){
 export default function AchievementsScreen({badges,unlocked,history,streak,accuracy,img,icon,onPlay}){
   const [filter,setFilter]=useState('all');
   const [fresh,setFresh]=useState([]);
+  const [popped,setPopped]=useState(null);   // card showing its pop-up after a tap, click or key press
+
+  useEffect(()=>{
+    if(!popped)return;
+    const timer=setTimeout(()=>setPopped(null),1400);
+    return()=>clearTimeout(timer);
+  },[popped]);
 
   const ids=[...ORDER.filter(id=>badges.includes(id)),...badges.filter(id=>!ORDER.includes(id))]
     .sort((a,b)=>COMING_SOON.has(a)-COMING_SOON.has(b));
@@ -120,7 +134,9 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
         const segs=Math.min(r.target,10);
         const filled=Math.round(r.progress/r.target*segs);
         const isNew=fresh.includes(r.id);
-        return <article key={r.id} style={{'--i':i}} className={'card badge-card ach-card '+r.id+' '+(r.done?'done':'locked')+(r.soon?' soon':'')+(isNew?' fresh':'')+(next&&next.id===r.id?' up-next':'')} data-pop={r.done?undefined:popOf(r)}>
+        return <article key={r.id} style={{'--i':i}} className={'card badge-card ach-card '+r.id+' '+(r.done?'done':'locked')+(r.soon?' soon':'')+(isNew?' fresh':'')+(next&&next.id===r.id?' up-next':'')+(popped===r.id?' popped':'')} data-pop={r.done?undefined:popOf(r)} aria-label={labelOf(r)}
+          tabIndex={0} onClick={()=>setPopped(r.id)}
+          onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPopped(r.id);}}}>
           <div className="ach-head">
             <img className="ach-badge" src={img('badges/'+r.id+(r.done?'':'-locked'))} alt=""/>
             <span className="ach-coin"><img src={icon(r.done?'check':'lock')} alt={r.done?'Unlocked':'Locked'}/></span>
@@ -140,9 +156,10 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
     {celebrate&&<div className="ach-confetti" aria-hidden="true">
       {CONFETTI.map((p,n)=><i key={n} style={{'--x':p.x+'%','--d':p.d+'s','--c':p.c}}/>)}
     </div>}
+    <p className="ach-sr" role="status">{rows.filter(r=>r.id===popped).map(r=>r.name+': '+(r.done?'Unlocked!':popOf(r)))}</p>
     <div className="ach-top">
       <div className={'ach-summary'+(complete?' clear':'')}>
-        <div className="ach-total"><strong key={score} className="ach-tick" aria-hidden="true">{score}<span>/{available.length}</span></strong><small>unlocked</small></div>
+        <div className="ach-total"><strong key={score} className="ach-tick" aria-hidden="true">{score}<span>/{available.length}</span></strong><small>unlocked</small><small className="ach-pct">{available.length?Math.round(doneCount/available.length*100):0}% complete</small></div>
         <div className="ach-sum-main">
           <div className="ach-seg ach-meter" role="progressbar" aria-label="Achievements unlocked" aria-valuemin={0} aria-valuemax={available.length} aria-valuenow={doneCount} aria-valuetext={doneCount+' of '+available.length+' unlocked'}>
             {available.map((r,n)=><i key={r.id} style={{'--n':n}} className={n<doneCount?'on':''}/>)}
