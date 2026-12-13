@@ -178,3 +178,17 @@
 .ach-filters button{display:inline-flex;align-items:center;gap:8px}
 .ach-filters button .n{font-size:11px;padding:0 6px;border-radius:99px;background:#eee6d3;color:#201d19}
 .ach-filters button[aria-pressed=true] .n{background:#201d19;color:#fff}
+
+/* ---------- readability, "Play now" and the coming soon group ---------- */
+.ach-card small{color:var(--ink,#201d19);opacity:.9;font-size:13.5px}
+.ach-total small{opacity:1;font-weight:700;font-size:13.5px}
+.ach-next{opacity:1;font-size:14px}
+.ach-next-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-right:28px}
+.ach button.ach-play{width:auto;min-height:0;margin:0;padding:4px 12px;font-size:12.5px;font-weight:800;background:var(--yellow);color:#201d19;border:2px solid var(--line);border-radius:8px;box-shadow:2px 2px var(--shadow);cursor:pointer}
+.ach button.ach-play:active{transform:translate(2px,2px);box-shadow:none}
+.ach h3.ach-group{margin:4px 0 -6px;font-size:14px;text-transform:uppercase;letter-spacing:1px}
+
+/* the "Next up" card (an outline, so the card keeps its size) */
+.ach-card.up-next{outline:3px solid var(--yellow);outline-offset:2px}
+/* the locked pop-up says what to do */
+.ach .ach-card.locked::after{content:attr(data-pop);font-size:13px;letter-spacing:.5px}
