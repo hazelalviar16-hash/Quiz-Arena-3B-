@@ -1,138 +1,347 @@
+/* How to Play. Colors come from globals.css. */
+
+/* ---------- Layout ---------- */
+
 .guide {
-  --guide-divider: color-mix(in srgb, var(--muted) 36%, var(--bg));
-  --guide-active: #845607;
+  --title-hot: #b5362b;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px 24px;
   align-items: start;
-  max-width: 72rem;
-  padding-block: clamp(1.25rem, 3vw, 2rem) 3rem;
-  color: var(--ink);
-  line-height: 1.6;
+  width: 100%;
+  padding-block-end: 1rem;
 }
 
 :global(html[data-theme='dark']) .guide {
-  --guide-active: var(--yellow);
+  --title-hot: #ff8980;
 }
 
-.article {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-  font-size: clamp(.975rem, 1.1vw, 1.125rem);
-}
+/* ---------- "On this page" box ---------- */
 
-.article section + section {
-  margin-top: clamp(1.5rem, 3vw, 2rem);
-  padding-top: clamp(1.25rem, 2.5vw, 1.75rem);
-  border-top: 1px solid var(--guide-divider);
-}
-
-.article h2 {
-  margin: 0 0 .75rem;
-  scroll-margin-block-start: 1rem;
-  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
-  line-height: 1.25;
-  letter-spacing: -.02em;
-}
-
-.article :is(p, ol) {
-  max-width: 65ch;
-  margin: 0;
-}
-
-.article p + p,
-.article ol + p {
-  margin-top: .75rem;
-}
-
-.article ol {
-  display: grid;
-  gap: .4rem;
-  padding-inline-start: 1.5em;
-  list-style: decimal;
-}
-
-.article li {
-  padding-inline-start: .3em;
-}
-
-.article li::marker {
-  font-weight: 750;
-}
-
-.contents {
-  display: block;
-  position: sticky;
-  inset-block-start: 1rem;
+/* two classes on purpose: beats the global "nav" and ".collapsed nav" rules */
+.guide .contents {
   grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  padding-inline-start: 1.5rem;
-  border-inline-start: 1px solid var(--guide-divider);
-  font-size: .95rem;
+  position: sticky;
+  top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* stops the global two-column "nav" */
+  gap: 14px;
+  padding: 18px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 3px 5px var(--shadow);
 }
 
 .contents p {
-  margin: 0 0 .25rem;
+  margin: 0;
+  font-size: 15px;
   font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
 
 .contents ul {
-  display: flex;
-  flex-direction: column;
-  gap: .15rem;
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .contents a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding-block: .3rem;
-  color: inherit;
+  min-height: 50px;
+  padding: 6px 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 2px 4px var(--shadow);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
   text-decoration: none;
 }
 
 .contents a[aria-current] {
-  color: var(--guide-active);
-  font-weight: 750;
+  border-color: #201d19;
+  background: var(--yellow);
+  color: #201d19;
 }
 
-.contents a:hover,
+/* ---------- Topic cards ---------- */
+
+/* left column, on the same row as the box */
+.article {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: 20px;
+}
+
+.article section {
+  position: relative;
+  padding: 24px 28px 28px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 3px 5px var(--shadow);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.heading h2 {
+  flex: 1;
+  margin: 0;
+  scroll-margin-block-start: 60px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.heading h2:focus {
+  outline: none;
+}
+
+.badge {
+  flex: none;
+  width: 44px;
+  height: 52px;
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #201d19;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 1px 3px #201d19;
+  color: #201d19;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.article p {
+  margin: 0;
+}
+
+.article p + p {
+  margin-top: 14px;
+}
+
+/* ---------- Numbered steps ---------- */
+
+.article ol {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.article li {
+  position: relative;
+  padding-left: 52px;
+  counter-increment: step;
+}
+
+.article li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 28px;
+  border: 2px solid #201d19;
+  border-radius: 5px;
+  background: var(--green);
+  color: #201d19;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* ---------- "Can't join?" box ---------- */
+
+.article .alert {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border: 3px solid var(--red);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--red) 14%, var(--surface));
+}
+
+/* ---------- Selected card (clicked or hovered) ---------- */
+
+.article section:is(:hover, :focus-within, [data-selected]) {
+  background: color-mix(in srgb, var(--green) 20%, var(--surface));
+}
+
+.article section:is(:hover, :focus-within, [data-selected]) h2 {
+  color: var(--title-hot);
+}
+
+/* red corner brackets */
+.article section:is(:hover, :focus-within, [data-selected])::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  --c: linear-gradient(var(--red) 0 0);
+  background:
+    var(--c) left top / 18px 4px, var(--c) left top / 4px 18px,
+    var(--c) right top / 18px 4px, var(--c) right top / 4px 18px,
+    var(--c) left bottom / 18px 4px, var(--c) left bottom / 4px 18px,
+    var(--c) right bottom / 18px 4px, var(--c) right bottom / 4px 18px;
+  background-repeat: no-repeat;
+}
+
+/* ---------- Focus ---------- */
+
 .contents a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
-.contents a:focus-visible,
-.article h2:focus-visible {
-  outline: 2px solid var(--guide-active);
+  outline: 3px solid var(--blue);
   outline-offset: 4px;
 }
 
-@media (max-width: 940px) {
-  .guide {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-  }
+/* ---------- Animations ---------- */
 
-  .contents {
-    position: static;
-    grid-column: 1;
-    padding: 0 0 .35rem;
-    border-inline-start: 0;
-    border-bottom: 1px solid var(--guide-divider);
-  }
-
-  .contents ul {
-    flex-flow: row wrap;
-    column-gap: 1rem;
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.guide) {
+    scroll-behavior: smooth;
   }
 
   .article {
-    grid-row: 2;
+    animation: rise .45s steps(6) both;
+  }
+
+  .contents a {
+    transition: transform .08s, box-shadow .08s, background-color .15s;
+  }
+
+  .contents a:hover {
+    transform: translateY(-2px);
+  }
+
+  .contents a:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 var(--shadow);
+  }
+
+  .contents a[aria-current]::after {
+    content: '◀' / '';
+    margin-left: auto;
+    padding-left: 10px;
+    animation: blink 1s steps(1) infinite;
+  }
+
+  .article section {
+    transition: background-color .2s, transform .15s steps(3);
+  }
+
+  .article section:is(:hover, :focus-within) {
+    transform: translateY(-3px);
+  }
+
+  .article section:is(:hover, :focus-within)::after {
+    animation: lock-on .3s steps(4) both;
+  }
+
+  .article section:is(:hover, :focus-within) .badge {
+    animation: hop .5s steps(5);
+  }
+
+  .article section:is(:hover, :focus-within) .number {
+    animation: coin .6s steps(8);
+  }
+
+  .article section:is(:hover, :focus-within) li::before {
+    animation: light-up .35s steps(3) both;
+  }
+
+  .article section:is(:hover, :focus-within) li:nth-child(2)::before {
+    animation-delay: .2s;
+  }
+
+  .article section:is(:hover, :focus-within) li:nth-child(3)::before {
+    animation-delay: .4s;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 16px; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes lock-on {
+  from { inset: -8px; opacity: 0; }
+}
+
+@keyframes hop {
+  40% { translate: 0 -10px; }
+}
+
+@keyframes coin {
+  50% { scale: -1 1; }
+}
+
+@keyframes light-up {
+  0% { background: var(--surface); }
+  60% { background: var(--yellow); scale: 1.2; }
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 900px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide .contents {
+    grid-column: 1;
+    position: static;
+  }
+
+  .contents ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .article {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 650px) {
+  .article section {
+    padding: 18px 16px 20px;
+  }
+
+  .heading {
+    gap: 10px;
+  }
+
+  .heading h2 {
+    font-size: 21px;
+  }
+
+  .badge {
+    width: 34px;
+    height: 40px;
   }
 }
