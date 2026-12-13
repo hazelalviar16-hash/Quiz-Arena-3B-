@@ -580,4 +580,15 @@ html[data-theme=dark] .shell>main>header .qa-account-menu>.qa-signout:hover{colo
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-main .dashboard-stat { animation: none; transition: none; }
+}/* Dashboard mode cards (Mia) */
+.dashboard-main .dashboard-modes > * {
+  transition: transform 0.2s ease;
+  animation: dashFadeUp 0.5s ease both;
+  animation-delay: 0.24s;
+}
+.dashboard-main .dashboard-modes > *:hover {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-main .dashboard-modes > * { animation: none; transition: none; }
 }
