@@ -5,7 +5,7 @@ import './achievements.css';
 // Display info for each badge. The ids match badgeNames in page.js.
 const META={
   'first-win':{name:'First Win',target:1,hint:'Score points in any game.',doneText:'You scored points in a game.'},
-  streak:{name:'Streak',target:3,hint:'Play 3 days in a row.',doneText:'You played 3 days in a row.'},
+  streak:{name:'Daily Streak',target:7,hint:'Play 7 days in a row.',doneText:'You played 7 days in a row.'},
   speedster:{name:'Speedster',target:1,hint:'',doneText:''},
   champion:{name:'Champion',target:1,hint:'',doneText:''},
   'perfect-score':{name:'Perfect Score',target:1,hint:'Get every answer right in a game.',doneText:'You got every answer right.'},
@@ -39,6 +39,27 @@ function useCountUp(target){
   return v;
 }
 
+// What to do next, shown when a locked card is clicked.
+function popOf(r){
+  if(r.soon)return 'Coming soon!';
+  const left=r.target-r.progress;
+  switch(r.id){
+    case 'first-win':return 'Score some points!';
+    case 'streak':return left+' more '+(left===1?'day':'days')+' to go!';
+    case 'perfect-score':return 'Get all answers right!';
+    case 'explorer':return 'Finish a game!';
+    case 'quiz-master':return 'Play '+left+' more '+(left===1?'game':'games')+'!';
+    case 'team-player':return 'Play multiplayer!';
+    default:return 'Locked!';
+  }
+}
+// How much is left, for badges that take more than one step.
+function leftOf(r){
+  if(r.done||r.soon||r.target<2)return '';
+  const left=r.target-r.progress,unit=r.id==='streak'?'day':r.id==='quiz-master'?'game':'step';
+  return ' '+left+' '+unit+(left===1?'':'s')+' to go.';
+}
+
 function progressOf(id,{history,streak,accuracy}){
   switch(id){
     case 'first-win':return history.some(r=>r.score>0)?1:0;
@@ -51,7 +72,7 @@ function progressOf(id,{history,streak,accuracy}){
   }
 }
 
-export default function AchievementsScreen({badges,unlocked,history,streak,accuracy,img,icon}){
+export default function AchievementsScreen({badges,unlocked,history,streak,accuracy,img,icon,onPlay}){
   const [filter,setFilter]=useState('all');
   const [fresh,setFresh]=useState([]);
 
@@ -70,8 +91,11 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
   const allDone=rows.length>0&&rows.every(r=>r.done);               // nothing left, not even coming-soon
   const doneKey=rows.filter(r=>r.done).map(r=>r.id).join(',');
   const doneCount=rows.filter(r=>r.done).length;
-  // Closest badge to unlocking (ignores finished and coming-soon ones; first in order wins ties).
-  const next=rows.filter(r=>!r.done&&!r.soon).reduce((best,r)=>!best||r.progress/r.target>best.progress/best.target?r:best,null);
+  const soonRows=rows.filter(r=>r.soon);                            // shown apart and not counted
+  // A new player starts with First Win. After that it is the closest badge to unlocking
+  // (ignores finished and coming-soon ones; first in order wins ties).
+  const newPlayer=doneCount===0;
+  const next=(newPlayer&&rows.find(r=>r.id==='first-win'))||rows.filter(r=>!r.done&&!r.soon).reduce((best,r)=>!best||r.progress/r.target>best.progress/best.target?r:best,null);
 
   const score=useCountUp(doneCount);
 
@@ -90,7 +114,27 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
   },[doneKey]);
 
   const celebrate=complete&&fresh.length>0;   // confetti only on the visit where the last badge landed
-  const shown=rows.filter(r=>filter==='all'?true:filter==='unlocked'?r.done:!r.done);
+  const shown=available.filter(r=>filter==='all'?true:filter==='unlocked'?r.done:!r.done);
+
+  const card=(r,i)=>{
+        const segs=Math.min(r.target,10);
+        const filled=Math.round(r.progress/r.target*segs);
+        const isNew=fresh.includes(r.id);
+        return <article key={r.id} style={{'--i':i}} className={'card badge-card ach-card '+r.id+' '+(r.done?'done':'locked')+(r.soon?' soon':'')+(isNew?' fresh':'')+(next&&next.id===r.id?' up-next':'')} data-pop={r.done?undefined:popOf(r)}>
+          <div className="ach-head">
+            <img className="ach-badge" src={img('badges/'+r.id+(r.done?'':'-locked'))} alt=""/>
+            <span className="ach-coin"><img src={icon(r.done?'check':'lock')} alt={r.done?'Unlocked':'Locked'}/></span>
+          </div>
+          <h3>{r.name}{isNew&&<span className="ach-new">NEW!</span>}</h3>
+          <small>{r.soon?'Coming soon':r.done?r.doneText:r.hint+leftOf(r)}</small>
+          {!r.soon&&<div className="ach-prog">
+            <div className="ach-seg" role="img" aria-label={r.progress+' of '+r.target}>
+              {Array.from({length:segs},(_,n)=><i key={n} style={{'--n':n}} className={n<filled?'on':''}/>)}
+            </div>
+            {(r.target>1||!r.done)&&<span className="ach-count">{r.progress}/{r.target}</span>}
+          </div>}
+        </article>;
+      };
 
   return <section className={'ach'+(complete?' is-clear':'')} aria-label="Achievements">
     {celebrate&&<div className="ach-confetti" aria-hidden="true">
@@ -98,45 +142,36 @@ export default function AchievementsScreen({badges,unlocked,history,streak,accur
     </div>}
     <div className="ach-top">
       <div className={'ach-summary'+(complete?' clear':'')}>
-        <div className="ach-total"><strong key={score} className="ach-tick" aria-hidden="true">{score}<span>/{rows.length}</span></strong><small>unlocked</small></div>
+        <div className="ach-total"><strong key={score} className="ach-tick" aria-hidden="true">{score}<span>/{available.length}</span></strong><small>unlocked</small></div>
         <div className="ach-sum-main">
-          <div className="ach-seg ach-meter" role="progressbar" aria-label="Achievements unlocked" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={doneCount} aria-valuetext={doneCount+' of '+rows.length+' unlocked'}>
-            {rows.map((r,n)=><i key={r.id} style={{'--n':n}} className={n<doneCount?'on':''}/>)}
+          <div className="ach-seg ach-meter" role="progressbar" aria-label="Achievements unlocked" aria-valuemin={0} aria-valuemax={available.length} aria-valuenow={doneCount} aria-valuetext={doneCount+' of '+available.length+' unlocked'}>
+            {available.map((r,n)=><i key={r.id} style={{'--n':n}} className={n<doneCount?'on':''}/>)}
           </div>
+          <div className="ach-next-row">
           {(complete||next)&&<p className="ach-next">{complete
             ?<><span className="ach-cursor" aria-hidden="true">★</span><b>ALL CLEAR!</b>{allDone?' Every badge unlocked.':' New badges are coming soon.'}</>
+            :newPlayer
+            ?<><span className="ach-cursor" aria-hidden="true">▶</span>Play your first game to start earning badges</>
             :<><span className="ach-cursor" aria-hidden="true">▶</span>Next up: <b>{next.name}</b>{next.target>1&&<> ({next.progress}/{next.target})</>}</>}</p>}
+          {!complete&&next&&onPlay&&<button type="button" className="ach-play" onClick={()=>onPlay(next.id)}>Play now</button>}
+          </div>
         </div>
       </div>
       <div className="ach-filters" role="group" aria-label="Filter achievements">
         {FILTERS.map(([key,label])=>
           <button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
-            {label}<span className="n">{key==='all'?rows.length:key==='unlocked'?doneCount:rows.length-doneCount}</span>
+            {label}<span className="n">{key==='all'?available.length:key==='unlocked'?doneCount:available.length-doneCount}</span>
           </button>)}
       </div>
     </div>
 
     <div key={filter} className="grid three ach-grid">
-      {shown.map((r,i)=>{
-        const segs=Math.min(r.target,10);
-        const filled=Math.round(r.progress/r.target*segs);
-        const isNew=fresh.includes(r.id);
-        return <article key={r.id} style={{'--i':i}} className={'card badge-card ach-card '+r.id+' '+(r.done?'done':'locked')+(r.soon?' soon':'')+(isNew?' fresh':'')}>
-          <div className="ach-head">
-            <img className="ach-badge" src={img('badges/'+r.id+(r.done?'':'-locked'))} alt=""/>
-            <span className="ach-coin"><img src={icon(r.done?'check':'lock')} alt={r.done?'Unlocked':'Locked'}/></span>
-          </div>
-          <h3>{r.name}{isNew&&<span className="ach-new">NEW!</span>}</h3>
-          <small>{r.soon?'Coming soon':r.done?r.doneText:r.hint}</small>
-          {!r.soon&&<div className="ach-prog">
-            <div className="ach-seg" role="img" aria-label={r.progress+' of '+r.target}>
-              {Array.from({length:segs},(_,n)=><i key={n} style={{'--n':n}} className={n<filled?'on':''}/>)}
-            </div>
-            {r.target>1&&<span className="ach-count">{r.progress}/{r.target}</span>}
-          </div>}
-        </article>;
-      })}
+      {shown.map(card)}
     </div>
+    {filter==='all'&&soonRows.length>0&&<>
+      <h3 className="ach-group">Coming soon</h3>
+      <div className="grid three ach-grid">{soonRows.map(card)}</div>
+    </>}
     {!shown.length&&<p className="muted ach-empty">Nothing here yet. Keep playing to earn badges!</p>}
   </section>;
 }
